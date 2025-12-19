@@ -1,52 +1,77 @@
 import logging
 import torch
 import torch.nn as nn
+from networks.base_model import BaseModel
 
 
 class Trainer():
     def __init__(self,
                  optimizer: torch.optim.Optimizer,
-                 criterion: torch.nn.modules.loss._Loss):
+                 criterion: torch.nn.modules.loss._Loss,
+                 training_dataloader: torch.utils.data.DataLoader,
+                 validation_dataloader: torch.utils.data.DataLoader = None,
+                 ):
         self.optimizer = optimizer
         self.criterion = criterion
+        self.training_dataloader = training_dataloader
+        self.validation_dataloader = validation_dataloader
         self.logger = logging.getLogger(__name__)
 
     def train(self,
-              network: nn.Module,
-              training_dataloader: torch.utils.data.DataLoader,
-              test_dataloader: torch.utils.data.DataLoader = None,
-              val_dataloader: torch.utils.data.DataLoader = None,
+              network: BaseModel,
               epochs: int = 1000,
               analyse: bool = False,) -> list[float]:
 
-        self.logger.info(f"Started training network {type(network).__name__}")
+        self.logger.info(f"Started training network {network.get_name()}")
 
-        train_losses: list[float] = []
+        training_losses: list[float] = []
+        validation_losses: list[float] = []
 
         for epoch in range(epochs):
-            for batch_x, batch_y in training_dataloader:
-                # Ensure data is float32
+            network.train(True)
+            training_loss = self._train_one_epoch(network)
+            training_losses.append(training_loss)
+
+            network.eval()
+            validation_loss = self._validate_one_epoch(network)
+            validation_losses.append(validation_loss)
+
+            if (epoch + 1) % (min(max(epochs * 0.20, 1), 200)) == 0:
+                self.logger.info(
+                    f"Epoch {(epoch + 1):4d} / {epochs:4d}, Train Loss: {training_loss:.4e}, Validation Loss: {validation_loss:.4e}")
+
+            # TODO: save the network only if validation loss is better
+
+        self.logger.info(f"Finished training network {network.get_name()}")
+        return (training_losses, validation_losses)
+
+    def _train_one_epoch(self, network: nn.Module):
+        running_loss = 0
+        for batch_x, batch_y in self.training_dataloader:
+            # Ensure data is float32
+            batch_x = batch_x.float()
+            batch_y = batch_y.float()
+
+            self.optimizer.zero_grad()
+
+            outputs = network(batch_x)
+            loss = self.criterion(outputs, batch_y)
+            running_loss += loss.item()
+            loss.backward()
+
+            self.optimizer.step()
+
+        return running_loss / len(self.training_dataloader)
+
+    def _validate_one_epoch(self, network: nn.Module):
+        running_loss = 0
+        with torch.no_grad():
+            for batch_x, batch_y in self.validation_dataloader:
                 batch_x = batch_x.float()
                 batch_y = batch_y.float()
 
-                self.optimizer.zero_grad()
-                outputs = network(batch_x)
-                loss = self.criterion(outputs, batch_y)
-                loss.backward()
-                self.optimizer.step()
+                output = network(batch_x)
+                loss = self.criterion(output, batch_y)
+                running_loss += loss.item()
 
-                if (epoch + 1) % (min(max(epochs * 0.20, 1), 200)) == 0:
-                    self.logger.info(
-                            f"Epoch {(epoch + 1):4d} / {epochs:4d}, Train Loss: {loss.item():.4e}")
-
-                train_losses.append(loss.item())
-                #
-                #     network.eval()
-                #     with torch.no_grad():
-                #         y_test_pred = network(x_test_d)
-                #         test_loss = self.criterion(y_test_pred, y_test_d)
-                #
-                #     test_losses.append(test_loss.item())
-
-        self.logger.info(f"Finished training network {network.get_name()}")
-        return train_losses
+        return running_loss / len(self.validation_dataloader)
