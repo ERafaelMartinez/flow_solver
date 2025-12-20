@@ -27,6 +27,7 @@ class Trainer():
         training_losses: list[float] = []
         validation_losses: list[float] = []
 
+        max_validation_loss = 1_000_000
         for epoch in range(epochs):
             network.train(True)
             training_loss = self._train_one_epoch(network)
@@ -40,7 +41,11 @@ class Trainer():
                 self.logger.info(
                     f"Epoch {(epoch + 1):4d} / {epochs:4d}, Train Loss: {training_loss:.4e}, Validation Loss: {validation_loss:.4e}")
 
-            # TODO: save the network only if validation loss is better
+            # We only want to export the network with the least loss
+            if (validation_loss < max_validation_loss):
+                self.logger.info(f"Exporting model {network.get_name()} at epoch {(epoch + 1):4d} with validation loss {validation_loss:.4e} (prev max loss was: {max_validation_loss:.4e})")
+                network.export_model()
+                max_validation_loss = validation_loss
 
         self.logger.info(f"Finished training network {network.get_name()}")
         return (training_losses, validation_losses)

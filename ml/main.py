@@ -99,7 +99,5 @@ def train_all_models():
         plot(train_losses, validation_losses,
              net.get_name(), criterion._get_name())
 
-        net.export_model()
-
 
 train_all_models()
