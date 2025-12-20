@@ -13,6 +13,7 @@ class BaseModel(nn.Module):
 
     def __init__(self):
         super().__init__()
+        self.logger = logging.getLogger(__name__)
 
     def get_name(self):
         return type(self).__name__
@@ -25,7 +26,7 @@ class BaseModel(nn.Module):
         if not os.path.exists(os.path.join(path, name + ".pt")):
             raise FileNotFoundError("Model file not found")
 
-        logging.info(f"Loading model {name} from {path}")
+        self.logger.debug(f"Loading model {name} from {path}")
 
         self.load_state_dict(torch.load(os.path.join(path, name + ".pt")))
 
@@ -35,6 +36,6 @@ class BaseModel(nn.Module):
 
         os.makedirs(path, exist_ok=True)
 
-        logging.info(f"Saving model {name} to {path}")
+        self.logger.debug(f"Saving model {name} to {path}")
 
         torch.save(self.state_dict(), os.path.join(path, name + ".pt"))
