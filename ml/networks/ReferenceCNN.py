@@ -3,7 +3,7 @@ from torch import Tensor
 import torch.nn as nn
 
 
-class A(BaseModel):
+class ReferenceCNN(BaseModel):
     """
     Class which implements the model architecture of the
     flow simulator accelerator. It is based on nested
