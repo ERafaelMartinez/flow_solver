@@ -4,6 +4,7 @@ import torch
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 from trainer import Trainer
+from tester import Tester
 from networks.base_model import BaseModel
 from hyperparameters import Hyperparameters
 
@@ -16,7 +17,7 @@ os.makedirs("reports", exist_ok=True)
 
 def plot(train_losses, test_losses, model_name: str, loss_name: str):
     with PdfPages(f"reports/training_{model_name}.pdf") as pdf:
-        # Plot training vs test loss
+        # Plot training vs validation loss
         plt.figure()
         plt.semilogy(train_losses, label="Train loss")
         plt.semilogy(test_losses, label="Validation loss")
@@ -24,7 +25,6 @@ def plot(train_losses, test_losses, model_name: str, loss_name: str):
         plt.ylabel(f"{loss_name} (log scale)")
         plt.legend()
         plt.title(f"Training and validation loss ({model_name})")
-
         pdf.savefig()
         plt.close()
 
@@ -32,8 +32,6 @@ def plot(train_losses, test_losses, model_name: str, loss_name: str):
 def load_data(params: Hyperparameters) -> tuple[torch.utils.data.DataLoader,
                                                 torch.utils.data.DataLoader,
                                                 torch.utils.data.DataLoader]:
-    # TODO: This can maybe be abstracted to somewhere else
-
     train_ratio = 0.8
     validation_ratio = 0.1
 
@@ -76,12 +74,9 @@ def load_data(params: Hyperparameters) -> tuple[torch.utils.data.DataLoader,
     return (training_dataloader, validation_dataloader, testing_dataloader)
 
 
-def train_all_models():
-    # TODO: Automatically choose these and print them out
-    params = Hyperparameters(epochs=1000, batch_size=2)
-
-    (training_dataloader, validation_dataloader, _) = load_data(params)
-
+def train_all_models(params: Hyperparameters,
+                     training_dataloader: torch.utils.data.DataLoader,
+                     validation_dataloader: torch.utils.data.DataLoader):
     # Loop over all defined networks and train them then save them
     for network in BaseModel.subclasses:
         net = network()
@@ -93,11 +88,34 @@ def train_all_models():
                           training_dataloader,
                           validation_dataloader)
 
-        (train_losses, validation_losses) = trainer.train(net, params.epochs)
+        result = trainer.train(net, params.epochs)
 
         # generate report
-        plot(train_losses, validation_losses,
+        plot(result.training_losses, result.validation_losses,
              net.get_name(), criterion._get_name())
 
 
-train_all_models()
+def test_all_models(params: Hyperparameters,
+                    testing_dataloader: torch.utils.data.DataLoader):
+    # Loop over all defined networks and test them agains the testing data
+    for network in BaseModel.subclasses:
+        net = network()
+        criterion = torch.nn.MSELoss()
+        tester = Tester(criterion, testing_dataloader)
+        result = tester.test(net)
+
+        # TODO: Plot or add to pdf file somehow
+
+
+def main():
+    params = Hyperparameters(epochs=100, batch_size=2)
+
+    # TODO: Use the testing_dataloader for evaluation
+    (training_dataloader, validation_dataloader,
+     testing_dataloader) = load_data(params)
+
+    train_all_models(params, training_dataloader, validation_dataloader)
+    test_all_models(params, testing_dataloader)
+
+
+main()

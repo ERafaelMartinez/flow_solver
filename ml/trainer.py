@@ -1,7 +1,14 @@
 import logging
 import torch
 import torch.nn as nn
+from dataclasses import dataclass
 from networks.base_model import BaseModel
+
+
+@dataclass
+class TrainResult:
+    training_losses: list[float]
+    validation_losses: list[float]
 
 
 class Trainer():
@@ -17,11 +24,7 @@ class Trainer():
         self.validation_dataloader = validation_dataloader
         self.logger = logging.getLogger(__name__)
 
-    def train(self,
-              network: BaseModel,
-              epochs: int = 1000,
-              analyse: bool = False,) -> list[float]:
-
+    def train(self, network: BaseModel, epochs: int) -> TrainResult:
         self.logger.info(f"Started training network {network.get_name()}")
 
         training_losses: list[float] = []
@@ -48,19 +51,19 @@ class Trainer():
                 max_validation_loss = validation_loss
 
         self.logger.info(f"Finished training network {network.get_name()}")
-        return (training_losses, validation_losses)
+        return TrainResult(training_losses, validation_losses)
 
     def _train_one_epoch(self, network: nn.Module):
         running_loss = 0
-        for batch_x, batch_y in self.training_dataloader:
+        for input, target in self.training_dataloader:
             # Ensure data is float32
-            batch_x = batch_x.float()
-            batch_y = batch_y.float()
+            input = input.float()
+            target = target.float()
 
             self.optimizer.zero_grad()
 
-            outputs = network(batch_x)
-            loss = self.criterion(outputs, batch_y)
+            outputs = network(input)
+            loss = self.criterion(outputs, target)
             running_loss += loss.item()
             loss.backward()
 
@@ -71,12 +74,12 @@ class Trainer():
     def _validate_one_epoch(self, network: nn.Module):
         running_loss = 0
         with torch.no_grad():
-            for batch_x, batch_y in self.validation_dataloader:
-                batch_x = batch_x.float()
-                batch_y = batch_y.float()
+            for input, target in self.validation_dataloader:
+                input = input.float()
+                target = target.float()
 
-                output = network(batch_x)
-                loss = self.criterion(output, batch_y)
+                output = network(input)
+                loss = self.criterion(output, target)
                 running_loss += loss.item()
 
         return running_loss / len(self.validation_dataloader)
