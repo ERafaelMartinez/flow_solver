@@ -3,6 +3,7 @@ import torch
 import torch.nn as nn
 from dataclasses import dataclass
 from networks.base_model import BaseModel
+from hyperparameters import Hyperparameters
 
 
 @dataclass
@@ -83,3 +84,26 @@ class Trainer():
                 running_loss += loss.item()
 
         return running_loss / len(self.validation_dataloader)
+
+
+def train_all_models(params: Hyperparameters,
+                     training_dataloader: torch.utils.data.DataLoader,
+                     validation_dataloader: torch.utils.data.DataLoader,
+                     model_export_path: str) -> dict[str, TrainResult]:
+
+    results = {}
+    # Loop over all defined networks and train them then save them
+    for network in BaseModel.subclasses:
+        net = network(model_export_path)
+        # TODO: The optimizer and criterion should be changable
+        optimizer = torch.optim.Adam(net.parameters(), lr=params.learning_rate)
+        criterion = torch.nn.MSELoss()
+        trainer = Trainer(optimizer,
+                          criterion,
+                          training_dataloader,
+                          validation_dataloader)
+
+        result = trainer.train(net, params.epochs)
+        results[net.get_name()] = result
+
+    return results

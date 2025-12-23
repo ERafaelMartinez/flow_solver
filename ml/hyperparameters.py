@@ -3,8 +3,10 @@ from dataclasses import dataclass
 
 @dataclass
 class Hyperparameters:
-    batch_size: int = 1
-    n_samples: int = 10
+    batch_size: int = 5
+    n_samples: int = 101
     learning_rate: float = 0.001
     shuffle: bool = True
-    epochs: int = 5
+    epochs: int = 4000
+    train_ratio = 0.8
+    validation_ratio = 0.1

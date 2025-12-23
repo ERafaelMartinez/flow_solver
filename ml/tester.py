@@ -2,6 +2,7 @@ import logging
 import torch
 from dataclasses import dataclass
 from networks.base_model import BaseModel
+from hyperparameters import Hyperparameters
 
 
 @dataclass
@@ -50,3 +51,18 @@ class Tester():
         self.logger.info(f"Finished testing network {network.get_name()} with result\n{result}")
 
         return result
+
+
+def test_all_models(params: Hyperparameters,
+                    testing_dataloader: torch.utils.data.DataLoader,
+                    model_export_path: str) -> dict[str, TestResult]:
+    # Loop over all defined networks and test them agains the testing data
+    results = {}
+    for network in BaseModel.subclasses:
+        net = network(model_export_path)
+        criterion = torch.nn.MSELoss()
+        tester = Tester(criterion, testing_dataloader)
+        result = tester.test(net)
+        results[net.get_name()] = result
+
+    return results
