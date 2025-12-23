@@ -6,8 +6,8 @@ import torch.nn as nn
 class B(BaseModel):
     """This is just a copy of A, used for illustration purposes now"""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, model_export_path: str):
+        super().__init__(model_export_path)
 
         # First convolutional layer:
         # Conv2d(in=1, out=16, kernel=7x7, padding="same", stride=1)

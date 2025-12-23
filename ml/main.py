@@ -1,32 +1,12 @@
 import os
 import logging
+from datetime import datetime
 import torch
-import matplotlib.pyplot as plt
-from matplotlib.backends.backend_pdf import PdfPages
-from trainer import Trainer
-from tester import Tester
+from trainer import Trainer, TrainResult
+from tester import Tester, TestResult
+from reporter import Reporter
 from networks.base_model import BaseModel
 from hyperparameters import Hyperparameters
-
-
-logging.basicConfig(filename="log.log", level=logging.INFO, filemode="w")
-
-# ensure the reports dir exists
-os.makedirs("reports", exist_ok=True)
-
-
-def plot(train_losses, test_losses, model_name: str, loss_name: str):
-    with PdfPages(f"reports/training_{model_name}.pdf") as pdf:
-        # Plot training vs validation loss
-        plt.figure()
-        plt.semilogy(train_losses, label="Train loss")
-        plt.semilogy(test_losses, label="Validation loss")
-        plt.xlabel("Epoch")
-        plt.ylabel(f"{loss_name} (log scale)")
-        plt.legend()
-        plt.title(f"Training and validation loss ({model_name})")
-        pdf.savefig()
-        plt.close()
 
 
 def load_data(params: Hyperparameters) -> tuple[torch.utils.data.DataLoader,
@@ -76,10 +56,13 @@ def load_data(params: Hyperparameters) -> tuple[torch.utils.data.DataLoader,
 
 def train_all_models(params: Hyperparameters,
                      training_dataloader: torch.utils.data.DataLoader,
-                     validation_dataloader: torch.utils.data.DataLoader):
+                     validation_dataloader: torch.utils.data.DataLoader,
+                     model_export_path: str) -> dict[str, TrainResult]:
+
+    results = {}
     # Loop over all defined networks and train them then save them
     for network in BaseModel.subclasses:
-        net = network()
+        net = network(model_export_path)
         # TODO: The optimizer and criterion should be changable
         optimizer = torch.optim.Adam(net.parameters(), lr=params.learning_rate)
         criterion = torch.nn.MSELoss()
@@ -89,33 +72,64 @@ def train_all_models(params: Hyperparameters,
                           validation_dataloader)
 
         result = trainer.train(net, params.epochs)
+        results[net.get_name()] = result
 
         # generate report
-        plot(result.training_losses, result.validation_losses,
-             net.get_name(), criterion._get_name())
+        # plot(result.training_losses, result.validation_losses,
+        # net.get_name(), criterion._get_name())
+
+    return results
 
 
 def test_all_models(params: Hyperparameters,
-                    testing_dataloader: torch.utils.data.DataLoader):
+                    testing_dataloader: torch.utils.data.DataLoader,
+                    model_export_path: str) -> dict[str, TestResult]:
     # Loop over all defined networks and test them agains the testing data
+    results = {}
     for network in BaseModel.subclasses:
-        net = network()
+        net = network(model_export_path)
         criterion = torch.nn.MSELoss()
         tester = Tester(criterion, testing_dataloader)
         result = tester.test(net)
+        results[net.get_name()] = result
 
-        # TODO: Plot or add to pdf file somehow
+    return results
 
 
 def main():
-    params = Hyperparameters(epochs=100, batch_size=2)
+    # Create run folder
+    timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    run_path = f"assets/runs/run-{timestamp}/"
+    reports_export_path = os.path.join(run_path, "reports/")
+    models_export_path = os.path.join(run_path, "models/")
+    os.makedirs(run_path, exist_ok=True)
+    os.makedirs(models_export_path, exist_ok=True)
+    os.makedirs(reports_export_path, exist_ok=True)
 
-    # TODO: Use the testing_dataloader for evaluation
-    (training_dataloader, validation_dataloader,
+    # Configure logging
+    logging.basicConfig(
+        filename=os.path.join(run_path, "log.log"),
+        level=logging.INFO,
+        filemode="w")
+
+    params = Hyperparameters(epochs=10, batch_size=2)
+    reporter = Reporter(reports_export_path)
+    (training_dataloader,
+     validation_dataloader,
      testing_dataloader) = load_data(params)
 
-    train_all_models(params, training_dataloader, validation_dataloader)
-    test_all_models(params, testing_dataloader)
+    train_results = train_all_models(params,
+                                     training_dataloader,
+                                     validation_dataloader,
+                                     models_export_path)
+    reporter.create_training_report(train_results)
+
+    # Create reports
+    test_results = test_all_models(
+        params,
+        testing_dataloader,
+        models_export_path)
+    reporter.create_testing_report(test_results)
 
 
 main()

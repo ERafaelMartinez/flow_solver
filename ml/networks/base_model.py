@@ -11,31 +11,32 @@ class BaseModel(nn.Module):
         super().__init_subclass__(**kwargs)
         cls.subclasses.append(cls)
 
-    def __init__(self):
+    def __init__(self, model_export_path):
         super().__init__()
         self.logger = logging.getLogger(__name__)
+        self.model_export_path = model_export_path
 
     def get_name(self):
         return type(self).__name__
 
-    def load_model(self, path: str = "./models/") -> None:
+    def load_model(self) -> None:
         """Load model weights from binary file"""
         name = self.get_name()
 
         # check that model file exist in the given path
-        if not os.path.exists(os.path.join(path, name + ".pt")):
+        if not os.path.exists(os.path.join(self.model_export_path, name + ".pt")):
             raise FileNotFoundError("Model file not found")
 
-        self.logger.debug(f"Loading model {name} from {path}")
+        self.logger.debug(f"Loading model {name} from {self.model_export_path}")
 
-        self.load_state_dict(torch.load(os.path.join(path, name + ".pt")))
+        self.load_state_dict(torch.load(os.path.join(self.model_export_path, name + ".pt")))
 
-    def export_model(self, path: str = "./models/") -> None:
+    def export_model(self) -> None:
         """Export model weights to binary file"""
         name = self.get_name()
 
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(self.model_export_path, exist_ok=True)
 
-        self.logger.debug(f"Saving model {name} to {path}")
+        self.logger.debug(f"Saving model {name} to {self.model_export_path}")
 
-        torch.save(self.state_dict(), os.path.join(path, name + ".pt"))
+        torch.save(self.state_dict(), os.path.join(self.model_export_path, name + ".pt"))
