@@ -30,7 +30,7 @@ def main():
         level=logging.INFO,
         filemode="w")
 
-    params = Hyperparameters(epochs=10)
+    params = Hyperparameters()
     reporter = Reporter(reports_export_path)
     (training_dataloader,
      validation_dataloader,

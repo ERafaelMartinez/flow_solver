@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 @dataclass
 class Hyperparameters:
-    batch_size: int = 5
+    batch_size: int = 10
     n_samples: int = 101
     learning_rate: float = 0.001
     shuffle: bool = True
