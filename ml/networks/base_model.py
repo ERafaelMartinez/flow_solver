@@ -2,9 +2,11 @@ import os
 import logging
 import torch
 import torch.nn as nn
+from hyperparameters import Hyperparameters
+from abc import ABC, abstractmethod
 
 
-class BaseModel(nn.Module):
+class BaseModel(nn.Module, ABC):
     subclasses = []
 
     def __init_subclass__(cls, **kwargs):
@@ -18,6 +20,11 @@ class BaseModel(nn.Module):
 
     def get_name(self):
         return type(self).__name__
+
+    @property
+    @abstractmethod
+    def params() -> Hyperparameters:
+        pass
 
     def load_model(self) -> None:
         """Load model weights from binary file"""

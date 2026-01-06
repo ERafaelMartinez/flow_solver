@@ -1,10 +1,15 @@
 from networks.base_model import BaseModel
 from torch import Tensor
 import torch.nn as nn
+from hyperparameters import Hyperparameters
 
 
 class B(BaseModel):
     """This is just a copy of A, used for illustration purposes now"""
+
+    @property
+    def params(self) -> Hyperparameters:
+        return Hyperparameters(epochs=100, learning_rate=0.002)
 
     def __init__(self, model_export_path: str):
         super().__init__(model_export_path)

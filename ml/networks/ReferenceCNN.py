@@ -1,6 +1,7 @@
 from networks.base_model import BaseModel
 from torch import Tensor
 import torch.nn as nn
+from hyperparameters import Hyperparameters
 
 
 class ReferenceCNN(BaseModel):
@@ -9,6 +10,10 @@ class ReferenceCNN(BaseModel):
     flow simulator accelerator. It is based on nested
     2D convolutional layers.
     """
+
+    @property
+    def params(self) -> Hyperparameters:
+        return Hyperparameters(epochs=100)
 
     def __init__(self, model_export_path: str):
         super().__init__(model_export_path)

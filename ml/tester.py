@@ -2,7 +2,7 @@ import logging
 import torch
 from dataclasses import dataclass
 from networks.base_model import BaseModel
-from hyperparameters import Hyperparameters
+from normalizer import Normalizer
 
 
 @dataclass
@@ -15,9 +15,11 @@ class Tester():
     def __init__(self,
                  criterion: torch.nn.modules.loss._Loss,
                  testing_dataloader: torch.utils.data.DataLoader,
+                 normalizer: Normalizer,
                  ):
         self.criterion = criterion
         self.testing_dataloader = testing_dataloader
+        self.normalizer = normalizer
         self.logger = logging.getLogger(__name__)
 
     def test(self, network: BaseModel) -> TestResult:
@@ -39,9 +41,12 @@ class Tester():
                 loss = self.criterion(output, target)
                 running_loss += loss.item()
 
-                predictions = output.argmax(dim=1)
-                correct += (predictions == target).sum().item()
-                total += target.size(0)
+                _, target_denormalized = self.normalizer.denormalize(None, target)
+                _, output_denormalized = self.normalizer.denormalize(None, output)
+
+                predictions = output_denormalized.argmax(dim=1)
+                correct += (predictions == target_denormalized).sum().item()
+                total += target_denormalized.size(0)
 
         test_loss = running_loss / len(self.testing_dataloader)
         test_accuracy = correct / total
@@ -53,15 +58,15 @@ class Tester():
         return result
 
 
-def test_all_models(params: Hyperparameters,
-                    testing_dataloader: torch.utils.data.DataLoader,
-                    model_export_path: str) -> dict[str, TestResult]:
+def test_all_models(testing_dataloader: torch.utils.data.DataLoader,
+                    model_export_path: str,
+                    normalizer: Normalizer) -> dict[str, TestResult]:
     # Loop over all defined networks and test them agains the testing data
     results = {}
     for network in BaseModel.subclasses:
         net = network(model_export_path)
         criterion = torch.nn.MSELoss()
-        tester = Tester(criterion, testing_dataloader)
+        tester = Tester(criterion, testing_dataloader, normalizer)
         result = tester.test(net)
         results[net.get_name()] = result
 

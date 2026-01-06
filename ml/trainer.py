@@ -26,7 +26,7 @@ class Trainer():
         self.logger = logging.getLogger(__name__)
 
     def train(self, network: BaseModel, epochs: int) -> TrainResult:
-        self.logger.info(f"Started training network {network.get_name()}")
+        self.logger.info(f"Started training network {network.get_name()} with params: \n{network.params}")
 
         training_losses: list[float] = []
         validation_losses: list[float] = []
@@ -47,7 +47,7 @@ class Trainer():
 
             # We only want to export the network with the least loss
             if (validation_loss < max_validation_loss):
-                self.logger.info(f"Exporting model {network.get_name()} at epoch {(epoch + 1):4d} with validation loss {validation_loss:.4e} (prev max loss was: {max_validation_loss:.4e})")
+                self.logger.info(f"Exporting model {network.get_name()} at epoch {(epoch + 1):4d} with validation loss {validation_loss:.4e}")
                 network.export_model()
                 max_validation_loss = validation_loss
 
@@ -86,8 +86,7 @@ class Trainer():
         return running_loss / len(self.validation_dataloader)
 
 
-def train_all_models(params: Hyperparameters,
-                     training_dataloader: torch.utils.data.DataLoader,
+def train_all_models(training_dataloader: torch.utils.data.DataLoader,
                      validation_dataloader: torch.utils.data.DataLoader,
                      model_export_path: str) -> dict[str, TrainResult]:
 
@@ -95,6 +94,7 @@ def train_all_models(params: Hyperparameters,
     # Loop over all defined networks and train them then save them
     for network in BaseModel.subclasses:
         net = network(model_export_path)
+        params = net.params
         # TODO: The optimizer and criterion should be changable
         optimizer = torch.optim.Adam(net.parameters(), lr=params.learning_rate)
         criterion = torch.nn.MSELoss()
