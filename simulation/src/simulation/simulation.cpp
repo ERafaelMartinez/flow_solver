@@ -77,6 +77,23 @@ void Simulation::initDiscretization_(std::array<int, 2> nCells,
     discretization_ = std::make_shared<CentralDifferences>(nCells, cellSize);
   }
 
+  // Initialize obstacles from settings
+  discretization_->initializeObstacles(settings_);
+
+#ifndef NDEBUG
+  int obstacleCount = 0;
+  for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd(); ++i) {
+    for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
+         ++j) {
+      if (discretization_->isObstacleCell(i, j)) {
+        obstacleCount++;
+      }
+    }
+  }
+  std::cout << "[" << partitioning_->ownRankNo() << "] Initialized "
+            << obstacleCount << " obstacle cells" << std::endl;
+#endif
+
   // validate size of field variables:
   // each variable hast two ghost cells on each direction
   int nCellsExpected = (nCells[0] + 2) * (nCells[1] + 2);
@@ -133,8 +150,8 @@ double Simulation::computeNextTimeStepSize() {
   // difusion-based timestep restriction
   double dx = discretization_->cellSize()[0];
   double dy = discretization_->cellSize()[1];
-  double diff_dt =
-      0.5 * settings_->re * settings_->pr * ((dx * dx * dy * dy) / (dx * dx + dy * dy));
+  double diff_dt = 0.5 * settings_->re * settings_->pr *
+                   ((dx * dx * dy * dy) / (dx * dx + dy * dy));
 
   // convection-based timestep restriction
 
@@ -186,6 +203,9 @@ void Simulation::computeRHS() {
        j++) {
     for (int i = discretization_->rhsIBegin(); i <= discretization_->rhsIEnd();
          i++) {
+      // Skip obstacle cells, TODO: test if this can indeed be skipped
+      if (!discretization_->isFluidCell(i, j))
+        continue;
 
       rhs.at(i, j) = (1. / dt) * (1 / dx * (F.at(i, j) - F.at(i - 1, j)) +
                                   1 / dy * (G.at(i, j) - G.at(i, j - 1)));
@@ -216,6 +236,11 @@ void Simulation::computeIntermediateVelocities() {
   for (int i = discretization_->uIBegin(); i < discretization_->uIEnd(); ++i) {
     for (int j = discretization_->uJBegin(); j <= discretization_->uJEnd();
          ++j) {
+      // Skip obstacle cells (check cell to the right, where F is defined)
+      // TODO: test if this can indeed be skipped and if it is complete
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       // Compute F(i,j)
       double d2udx2 = discretization_->computeD2uDx2(i, j);
       double d2udy2 = discretization_->computeD2uDy2(i, j);
@@ -227,7 +252,6 @@ void Simulation::computeIntermediateVelocities() {
 
       // Buoyancy term
       F.at(i, j) -= dt * beta * gx * (T.at(i, j) + T.at(i + 1, j)) / 2.0;
-
     }
   }
 
@@ -238,6 +262,11 @@ void Simulation::computeIntermediateVelocities() {
   for (int i = discretization_->vIBegin(); i <= discretization_->vIEnd(); ++i) {
     for (int j = discretization_->vJBegin(); j < discretization_->vJEnd();
          ++j) {
+      // Skip obstacle cells (check cell above, where G is defined)
+      // TODO: test if this can indeed be skipped and if it is complete
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       // Compute G(i,j)
       double d2vdx2 = discretization_->computeD2vDx2(i, j);
       double d2vdy2 = discretization_->computeD2vDy2(i, j);
@@ -263,12 +292,19 @@ void Simulation::computeTemperature() {
   FieldVariable &T = discretization_->T();
 
   for (int i = discretization_->TIBegin(); i <= discretization_->TIEnd(); ++i) {
-    for (int j = discretization_->TJBegin(); j <= discretization_->TJEnd(); ++j) {
+    for (int j = discretization_->TJBegin(); j <= discretization_->TJEnd();
+         ++j) {
+      // Skip obstacle cells
+      // TODO: test if this can indeed be skipped and if it is complete 
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       double d2Tdx2 = discretization_->computeD2Tdx2(i, j);
       double d2Tdy2 = discretization_->computeD2Tdy2(i, j);
       double duTdx = discretization_->computeDuTdx(i, j);
       double dvTdy = discretization_->computeDvTdy(i, j);
-      T.at(i, j) = T.at(i, j) + dt * (1./(re * pr) * (d2Tdx2 + d2Tdy2) - duTdx - dvTdy);
+      T.at(i, j) = T.at(i, j) +
+                   dt * (1. / (re * pr) * (d2Tdx2 + d2Tdy2) - duTdx - dvTdy);
     }
   }
 }
@@ -291,6 +327,11 @@ void Simulation::computeVelocities() {
   for (int i = discretization_->uIBegin(); i <= discretization_->uIEnd(); ++i) {
     for (int j = discretization_->uJBegin(); j <= discretization_->uJEnd();
          ++j) {
+      // Skip obstacle cells
+      // TODO: test if this can indeed be skipped and if it is complete
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       double dpdx = discretization_->computeDpDx(i, j);
       u.at(i, j) = F.at(i, j) - dt * dpdx;
     }
@@ -299,6 +340,11 @@ void Simulation::computeVelocities() {
   for (int i = discretization_->vIBegin(); i <= discretization_->vIEnd(); ++i) {
     for (int j = discretization_->vJBegin(); j <= discretization_->vJEnd();
          ++j) {
+      // Skip obstacle cells
+      // TODO: test if this can indeed be skipped and if it is complete
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       double dpdy = discretization_->computeDpDy(i, j);
       v.at(i, j) = G.at(i, j) - dt * dpdy;
     }
@@ -308,7 +354,7 @@ void Simulation::computeVelocities() {
 // Output the current state of the simulation
 // using the OutputWritter class
 void Simulation::outputSimulationState(double outputIndex) {
-  for (std::vector< std::unique_ptr<OutputWriter> >::size_type i = 0;
+  for (std::vector<std::unique_ptr<OutputWriter>>::size_type i = 0;
        i < writers_.size(); i++) {
     writers_[i]->writeFile(outputIndex);
   }
