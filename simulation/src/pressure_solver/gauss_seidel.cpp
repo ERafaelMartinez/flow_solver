@@ -34,6 +34,10 @@ void GaussSeidelPressureSolver::calcPressureIter() {
   for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd(); ++i) {
     for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
          ++j) {
+      // Skip obstacle cells - pressure should not be updated there
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       p.at(i, j) =
           coeff * (
                       // p(i-1,j) (new) + p(i+1,j) (old)
@@ -44,5 +48,4 @@ void GaussSeidelPressureSolver::calcPressureIter() {
                       rhs.at(i, j));
     }
   }
-
 }

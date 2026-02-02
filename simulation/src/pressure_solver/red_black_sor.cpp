@@ -75,6 +75,10 @@ void RedBlackSORPressureSolver::doColorIteration(
 
     for (int i = discretization_->pIBegin() + colOffset;
          i <= discretization_->pIEnd(); i += 2) {
+      // Skip obstacle cells - pressure should not be updated there
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       // Compute the Gauss-Seidel target value
       const double p_GS =
           coeff * ((p.at(i - 1, j) + p.at(i + 1, j)) * idx2 +
