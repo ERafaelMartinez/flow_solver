@@ -4,7 +4,14 @@
 #include <array>
 #include <stdexcept>
 
+// Forward declaration
+struct Settings;
+
 class StaggeredGrid {
+public:
+  // Cell type for marking fluid vs obstacle cells
+  enum CellType { CELL_FLUID = 0, CELL_OBSTACLE = 1 };
+
 private:
   enum INDEX_TYPE { I_BEGIN, I_END, J_BEGIN, J_END };
 
@@ -28,8 +35,11 @@ private:
   FieldVariable _g;
   FieldVariable _f;
 
-  std::array<int, 2> getVarGridSize(
-    std::array<int, 2> gridSize, std::array<int, 4> boundaries) const {
+  // Cell type field: marks each cell as FLUID or OBSTACLE
+  FieldVariable _cellType;
+
+  std::array<int, 2> getVarGridSize(std::array<int, 2> gridSize,
+                                    std::array<int, 4> boundaries) const {
     std::array<int, 2> varGridSize;
     varGridSize[0] = gridSize[0] + boundaries[1] + boundaries[3];
     varGridSize[1] = gridSize[1] + boundaries[0] + boundaries[2];
@@ -97,6 +107,22 @@ public:
 
   FieldVariable &f() { return _f; }
   const FieldVariable &f() const { return _f; }
+
+  // Cell type accessors
+  const FieldVariable &cellType() const { return _cellType; }
+
+  // Fast O(1) check if a cell is fluid (not obstacle)
+  bool isFluidCell(int i, int j) const {
+    return static_cast<int>(_cellType.at(i, j)) == CELL_FLUID;
+  }
+
+  // Fast O(1) check if a cell is obstacle
+  bool isObstacleCell(int i, int j) const {
+    return static_cast<int>(_cellType.at(i, j)) == CELL_OBSTACLE;
+  }
+
+  // Initialize obstacles from settings
+  void initializeObstacles(const Settings *settings);
 
   int uIBegin() const { return getInnerIndex(_u, _uBoundaries, I_BEGIN); }
   int uIEnd() const { return getInnerIndex(_u, _uBoundaries, I_END); }
