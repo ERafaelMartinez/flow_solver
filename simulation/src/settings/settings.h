@@ -11,9 +11,11 @@ struct Settings
     std::array<double, 2> physicalSize; //< physical size of the domain
 
     double re = 1000;       //< reynolds number
+    double pr = 0.71;       //< prandtl number
     double endTime = 10.0;  //< end time of the simulation
     double tau = 0.5;       //< safety factor for time step width
     double maximumDt = 0.1; //< maximum time step width
+    double beta = 1.0;      //< thermal expansion coefficient
 
     std::array<double, 2> g = {0., 0.}; //< external forces
 
@@ -24,6 +26,11 @@ struct Settings
     std::array<double, 2> dirichletBcTop;    //< prescribed values of u,v at top of domain
     std::array<double, 2> dirichletBcLeft;   //< prescribed values of u,v at left of domain
     std::array<double, 2> dirichletBcRight;  //< prescribed values of u,v at right of domain
+
+    double temperatureBcBottom; //< prescribed temperature at bottom of domain
+    double temperatureBcTop;    //< prescribed temperature at top of domain
+    double temperatureBcLeft;   //< prescribed temperature at left of domain
+    double temperatureBcRight;  //< prescribed temperature at right of domain
 
     std::string pressureSolver = "SOR"; //< which pressure solver to use, "GaussSeidel" or "SOR"
 

@@ -22,6 +22,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC ${PROJECT_SOURCE_DIR})
 # add MPI
 find_package(MPI REQUIRED)
 
+
 message("MPI FOUND: ${MPI_LIBRARIES}")
 include_directories(${MPI_INCLUDE_PATH})
 target_link_libraries(${PROJECT_NAME} ${MPI_LIBRARIES})
@@ -51,7 +52,8 @@ if (VTK_FOUND)
 endif(VTK_FOUND)
 
 # install numsim executable in build directory
-install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${PROJECT_SOURCE_DIR}/../build)
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION .)
+#install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${PROJECT_SOURCE_DIR}/../build)
 
 # Add additonial compile options to enable more warnings
 add_compile_options(-Wall -Wextra)

@@ -40,6 +40,43 @@ void BoundaryManager::setBoundaryConditionsVelocity() {
   }
 }
 
+void BoundaryManager::setBoundaryConditionsTemperature() {
+  // Apply Dirichlet boundary conditions to the temperature field
+  FieldVariable &T = discretization_->T();
+
+  if (partitioning_->ownPartitionContainsTopBoundary()) {
+    for (int i = discretization_->TIBegin() - 1; i <= discretization_->TIEnd() + 1; ++i) {
+      // Top boundary: T(i,end + 1) = 2*T_tbc - T(i,end)
+      T.at(i, discretization_->TJEnd() + 1) =
+          (2 * settings_->temperatureBcTop - T.at(i, discretization_->TJEnd()));
+    }
+  }
+   
+  if (partitioning_->ownPartitionContainsBottomBoundary()) {
+    for (int i = discretization_->TIBegin() - 1; i <= discretization_->TIEnd() + 1; ++i) {
+      // Bottom boundary: T(i,0) = 2*T_bbc - T(i,j_begin)
+      T.at(i, discretization_->TJBegin() - 1) =
+          (2 * settings_->temperatureBcBottom - T.at(i, discretization_->TJBegin()));
+    }
+  }
+
+  if (partitioning_->ownPartitionContainsLeftBoundary()) {
+    for (int j = discretization_->TJBegin() - 1; j <= discretization_->TJEnd() + 1; ++j) {
+      // Left boundary: T(0,j) = 2*T_lbc - T(i_begin,j)
+      T.at(discretization_->TIBegin() - 1, j) =
+          (2 * settings_->temperatureBcLeft - T.at(discretization_->TIBegin(), j));
+    }
+  }
+
+  if (partitioning_->ownPartitionContainsRightBoundary()) {
+    for (int j = discretization_->TJBegin() - 1; j <= discretization_->TJEnd() + 1; ++j) {
+      // Right boundary: T(end + 1,j) = 2*T_rbc - T(end,j)
+      T.at(discretization_->TIEnd() + 1, j) =
+          (2 * settings_->temperatureBcRight - T.at(discretization_->TIEnd(), j));
+    }
+  }
+}
+
 void BoundaryManager::setBoundaryConditionsFG() {
   // Override boundary values of F and G to guarantee
   // Neumann BC for the pressure Poisson equation.
@@ -174,6 +211,8 @@ void BoundaryManager::applyRightBoundaryV() {
         (2 * dirichletBcRight[1] - v.at(discretization_->vIEnd(), j));
   }
 }
+
+
 
 // =============================================================================
 // Private Methods - Intermediate Velocity Boundary Conditions (F, G)

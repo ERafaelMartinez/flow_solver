@@ -12,6 +12,11 @@ std::ostream &operator<<(std::ostream &os, const Settings &s)
        << "    top: (" << s.dirichletBcTop[0] << "," << s.dirichletBcTop[1] << ")" << std::endl
        << "    left: (" << s.dirichletBcLeft[0] << "," << s.dirichletBcLeft[1] << ")" << std::endl
        << "    right: (" << s.dirichletBcRight[0] << "," << s.dirichletBcRight[1] << ")" << std::endl
+       << "  temperatureBC: " << std::endl
+       << "    bottom: " << s.temperatureBcBottom << std::endl
+       << "    top: " << s.temperatureBcTop << std::endl
+       << "    left: " << s.temperatureBcLeft << std::endl
+       << "    right: " << s.temperatureBcRight << std::endl
        << "  useDonorCell: " << std::boolalpha << s.useDonorCell << std::endl
        << "    alpha: " << s.alpha << std::endl
        << "  pressureSolver: " << s.pressureSolver << std::endl

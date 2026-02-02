@@ -30,12 +30,18 @@ public:
   computeDuvDx(int i, int j) const = 0; // compute the 1st derivative ∂(uv)/∂x
   virtual double
   computeDuvDy(int i, int j) const = 0; // compute the 1st derivative ∂(uv)/∂y
+  virtual double
+  computeDuTdx(int i, int j) const = 0; // compute the 1st derivative ∂(uT)/∂x
+  virtual double
+  computeDvTdy(int i, int j) const = 0; // compute the 1st derivative ∂(vT)/∂y
 
   // 2. Ableitungen
   double computeD2uDx2(int i, int j) const;
   double computeD2uDy2(int i, int j) const;
   double computeD2vDx2(int i, int j) const;
   double computeD2vDy2(int i, int j) const;
+  double computeD2Tdx2(int i, int j) const;
+  double computeD2Tdy2(int i, int j) const;
 
   // 1. Ableitungen für Druck
   double computeDpDx(int i, int j) const;

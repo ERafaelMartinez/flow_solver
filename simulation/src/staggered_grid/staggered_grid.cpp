@@ -10,4 +10,5 @@ StaggeredGrid::StaggeredGrid(std::array<int, 2> gridSize,
       _g(getVarGridSize(gridSize, _gBoundaries), {-0.5, 0.0}, cellSize),
 
       _p(getVarGridSize(gridSize, _pBoundaries), {-0.5, -0.5}, cellSize),
-      _rhs(getVarGridSize(gridSize, _rhsBoundaries), {-0.5, -0.5}, cellSize) {}
+      _rhs(getVarGridSize(gridSize, _rhsBoundaries), {-0.5, -0.5}, cellSize),
+      _T(getVarGridSize(gridSize, _TBoundaries), {-0.5, -0.5}, cellSize){}

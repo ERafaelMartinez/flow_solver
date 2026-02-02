@@ -32,6 +32,11 @@ public:
   void setBoundaryConditionsVelocity();
 
   /**
+   * @brief Apply boundary conditions to temperature field
+   */
+  void setBoundaryConditionsTemperature();
+
+  /**
    * @brief Apply boundary conditions to intermediate velocity fields F and G
    */
   void setBoundaryConditionsFG();

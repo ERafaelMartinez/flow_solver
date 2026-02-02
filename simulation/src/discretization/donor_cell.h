@@ -20,4 +20,6 @@ public:
   double computeDv2Dy(int i, int j) const override;
   double computeDuvDx(int i, int j) const override;
   double computeDuvDy(int i, int j) const override;
+  double computeDuTdx(int i, int j) const override;
+  double computeDvTdy(int i, int j) const override;
 };

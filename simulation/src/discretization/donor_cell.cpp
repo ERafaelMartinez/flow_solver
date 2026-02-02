@@ -79,3 +79,38 @@ double DonorCell::computeDuvDy(int i, int j) const {
 
   return (1. / dy) * (central +  alpha_ * correction);
 }
+
+//compute the 1st derivative ∂ (uT)/∂x
+double DonorCell::computeDuTdx(int i, int j) const {
+  const double dx = cellSize()[0];
+
+  const double TRight = (T().at(i, j) + T().at(i + 1, j)) / 2.;
+  const double TLeft = (T().at(i - 1, j) + T().at(i, j)) / 2.;
+
+  const double TDiffRight = (T().at(i, j) - T().at(i + 1, j)) / 2.;
+  const double TDiffLeft = (T().at(i - 1, j) - T().at(i, j)) / 2.;
+
+  const double central = (u().at(i,j) * TRight) - (u().at(i-1,j) * TLeft);
+  const double correction =
+      (fabs(u().at(i,j)) * TDiffRight) - (fabs(u().at(i-1,j)) * TDiffLeft);
+
+  return (1. / dx) * (central +  alpha_ * correction);
+
+}
+
+// compute the 1st derivative ∂ (vT)/∂y
+double DonorCell::computeDvTdy(int i, int j) const {
+  const double dy = cellSize()[1];
+
+  const double TTop = (T().at(i, j) + T().at(i, j + 1)) / 2.;
+  const double TBottom = (T().at(i, j - 1) + T().at(i, j)) / 2.;
+
+  const double TDiffTop = (T().at(i, j) - T().at(i, j + 1)) / 2.;
+  const double TDiffBottom = (T().at(i, j - 1) - T().at(i, j)) / 2.;
+
+  const double central = (v().at(i,j) * TTop) - (v().at(i,j-1) * TBottom);
+  const double correction =
+      (fabs(v().at(i,j)) * TDiffTop) - (fabs(v().at(i,j-1)) * TDiffBottom);
+
+  return (1. / dy) * (central +  alpha_ * correction);
+}

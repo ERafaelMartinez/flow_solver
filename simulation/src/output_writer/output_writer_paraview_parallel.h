@@ -40,11 +40,15 @@ private:
                     // local values, other entries are 0
   FieldVariable p_; // field variable for p with global size, contains only the
                     // local values, other entries are 0
+  FieldVariable T_; // field variable for T with global size, contains only the
+                    // local values, other entries are 0
 
   FieldVariable uGlobal_; // on rank 0: field variable for u that gathers values
                           // from all ranks, on other ranks: nullptr
   FieldVariable vGlobal_; // on rank 0: field variable for v that gathers values
                           // from all ranks, on other ranks: nullptr
   FieldVariable pGlobal_; // on rank 0: field variable for p that gathers values
+                          // from all ranks, on other ranks: nullptr
+  FieldVariable TGlobal_; // on rank 0: field variable for T that gathers values
                           // from all ranks, on other ranks: nullptr
 };

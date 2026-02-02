@@ -42,3 +42,16 @@ double Discretization::computeDpDy(int i, int j) const
     return (1./dy) * (p().at(i,j+1) - p().at(i,j));
 }
 
+ // compute 1st derivative ∂^2(T)/∂x^2
+double Discretization::computeD2Tdx2(int i, int j) const
+{
+    const double dx = cellSize()[0];
+    return (1./(dx*dx)) * (T().at(i+1,j) - 2.*T().at(i,j) + T().at(i-1,j));
+}
+
+ // compute 1st derivative ∂^2(T)/∂y^2
+double Discretization::computeD2Tdy2(int i, int j) const
+{
+    const double dy = cellSize()[1];
+    return (1./(dy*dy)) * (T().at(i,j+1) - 2.*T().at(i,j) + T().at(i,j-1));
+}

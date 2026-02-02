@@ -134,7 +134,7 @@ double Simulation::computeNextTimeStepSize() {
   double dx = discretization_->cellSize()[0];
   double dy = discretization_->cellSize()[1];
   double diff_dt =
-      0.5 * settings_->re * ((dx * dx * dy * dy) / (dx * dx + dy * dy));
+      0.5 * settings_->re * settings_->pr * ((dx * dx * dy * dy) / (dx * dx + dy * dy));
 
   // convection-based timestep restriction
 
@@ -200,9 +200,11 @@ void Simulation::computeIntermediateVelocities() {
   double Re = settings_->re;
   double gx = settings_->g[0];
   double gy = settings_->g[1];
+  double beta = settings_->beta;
 
   const FieldVariable &u = discretization_->u();
   const FieldVariable &v = discretization_->v();
+  const FieldVariable &T = discretization_->T();
   FieldVariable &F = discretization_->f();
   FieldVariable &G = discretization_->g();
 
@@ -222,6 +224,10 @@ void Simulation::computeIntermediateVelocities() {
       double Aij = (1. / Re) * (d2udx2 + d2udy2) - du2dx - duvdy + gx;
 
       F.at(i, j) = u.at(i, j) + dt * Aij;
+
+      // Buoyancy term
+      F.at(i, j) -= dt * beta * gx * (T.at(i, j) + T.at(i + 1, j)) / 2.0;
+
     }
   }
 
@@ -240,6 +246,29 @@ void Simulation::computeIntermediateVelocities() {
       double Bij = (1. / Re) * (d2vdx2 + d2vdy2) - dv2dy - duvdx + gy;
 
       G.at(i, j) = v.at(i, j) + dt * Bij;
+
+      // Buoyancy term
+      G.at(i, j) -= dt * beta * gy * (T.at(i, j) + T.at(i, j + 1)) / 2.0;
+    }
+  }
+}
+
+// compute the temperature
+void Simulation::computeTemperature() {
+  // Implementation of temperature computation goes here
+  double dt = time_step_;
+  double re = settings_->re;
+  double pr = settings_->pr;
+
+  FieldVariable &T = discretization_->T();
+
+  for (int i = discretization_->TIBegin(); i <= discretization_->TIEnd(); ++i) {
+    for (int j = discretization_->TJBegin(); j <= discretization_->TJEnd(); ++j) {
+      double d2Tdx2 = discretization_->computeD2Tdx2(i, j);
+      double d2Tdy2 = discretization_->computeD2Tdy2(i, j);
+      double duTdx = discretization_->computeDuTdx(i, j);
+      double dvTdy = discretization_->computeDvTdy(i, j);
+      T.at(i, j) = T.at(i, j) + dt * (1./(re * pr) * (d2Tdx2 + d2Tdy2) - duTdx - dvTdy);
     }
   }
 }
@@ -294,6 +323,13 @@ void Simulation::runTimestep() {
 #endif
   boundaryManager_->setBoundaryConditionsVelocity();
 
+// 0.1 Apply/set boundary conditions for temperature field
+#ifndef NDEBUG
+  std::cout << "[" << partitioning_->ownRankNo()
+            << "] \tSetting temperature boundaries..." << std::endl;
+#endif
+  boundaryManager_->setBoundaryConditionsTemperature();
+
 // 1.1 Compute next time step size based on the values of
 // the current velocity field and the stability criteria
 #ifndef NDEBUG
@@ -302,6 +338,13 @@ void Simulation::runTimestep() {
 #endif
   time_step_ = computeNextTimeStepSize();
   simulation_time_ += time_step_;
+
+// 1.2 Compute temperature field
+#ifndef NDEBUG
+  std::cout << "[" << partitioning_->ownRankNo()
+            << "] \tComputing temperature field..." << std::endl;
+#endif
+  computeTemperature();
 
 // 2.2 Enforce boundary conditions for F and G
 #ifndef NDEBUG
@@ -368,6 +411,7 @@ void Simulation::runTimestep() {
 void Simulation::run() {
   int stepNumber = 0;
   boundaryManager_->setBoundaryConditionsVelocity();
+  boundaryManager_->setBoundaryConditionsTemperature();
   outputSimulationState(0);
   while (simulation_time_ < settings_->endTime) {
 #ifndef NDEBUG

@@ -53,6 +53,10 @@ void SettingsParser::parseParameter(Settings &settings, std::string parameter_na
     {
         settings.re = atof(value_to_parse.c_str());
     }
+    else if (parameter_name == "pr")
+    {
+        settings.pr = atof(value_to_parse.c_str());
+    }
     else if (parameter_name == "endTime")
     {
         settings.endTime = atof(value_to_parse.c_str());
@@ -64,6 +68,10 @@ void SettingsParser::parseParameter(Settings &settings, std::string parameter_na
     else if (parameter_name == "maximumDt")
     {
         settings.maximumDt = atof(value_to_parse.c_str());
+    }
+    else if (parameter_name == "beta")
+    {
+        settings.beta = atof(value_to_parse.c_str());
     }
     else if (parameter_name == "gX")
     {
@@ -118,6 +126,22 @@ void SettingsParser::parseParameter(Settings &settings, std::string parameter_na
     else if (parameter_name == "dirichletRightY")
     {
         settings.dirichletBcRight[1] = atof(value_to_parse.c_str());
+    }
+    else if (parameter_name == "dirichletBottomT")
+    {
+        settings.temperatureBcBottom = atof(value_to_parse.c_str());
+    }
+    else if (parameter_name == "dirichletTopT")
+    {
+        settings.temperatureBcTop = atof(value_to_parse.c_str());
+    }
+    else if (parameter_name == "dirichletLeftT")
+    {
+        settings.temperatureBcLeft = atof(value_to_parse.c_str());
+    }
+    else if (parameter_name == "dirichletRightT")
+    {
+        settings.temperatureBcRight = atof(value_to_parse.c_str());
     }
 
     else if (parameter_name == "pressureSolver")

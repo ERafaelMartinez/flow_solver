@@ -50,3 +50,23 @@ double CentralDifferences::computeDuvDy(int i, int j) const {
 
   return (1. / dy) * (vTopRight * uTopRight - vBottomRight * uBottomRight);
 }
+
+// compute the 1st derivative ∂(uT)/∂x
+double CentralDifferences::computeDuTdx(int i, int j) const {
+  const double dx = cellSize()[0]; // mesh width in x direction, δx
+  const double TRight =
+      (T().at(i, j) + T().at(i + 1, j)) / 2.; // T at right face of cell
+  const double TLeft =
+      (T().at(i - 1, j) + T().at(i, j)) / 2.; // T at left face of cell
+  return (1. / dx) * (u().at(i,j) * TRight - u().at(i-1,j) * TLeft);
+}
+
+// compute the 1st derivative ∂(vT)/∂y
+double CentralDifferences::computeDvTdy(int i, int j) const {
+  const double dy = cellSize()[1]; // mesh width in y direction, δy
+  const double TTop =
+      (T().at(i, j) + T().at(i, j + 1)) / 2.; // T at top face of cell
+  const double TBottom =
+      (T().at(i, j - 1) + T().at(i, j)) / 2.; // T at bottom face of cell
+  return (1. / dy) * (v().at(i,j) * TTop - v().at(i,j-1) * TBottom);
+} 

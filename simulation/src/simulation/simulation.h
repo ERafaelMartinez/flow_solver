@@ -34,6 +34,9 @@ public:
   // Method to compute the intermediate velocities F, G
   void computeIntermediateVelocities();
 
+  // Method to compute the temperature field
+  void computeTemperature();
+
   // Solve the pressure equation
   void solvePressureEquation();
 

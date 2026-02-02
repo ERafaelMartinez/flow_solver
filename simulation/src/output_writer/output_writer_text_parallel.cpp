@@ -101,6 +101,28 @@ void OutputWriterTextParallel::writeFile(double currentTime)
   }
   file << std::endl;
 
+  // write T
+  // ---------
+  // write header lines
+  file << "T (" << discretization_->T().size()[0] << "x" << discretization_->T().size()[1] << "): " << std::endl 
+    << std::string(fieldWidth, ' ') << "|";
+  for (int i = discretization_->TIBegin()-1; i <= discretization_->TIEnd()+1; i++)
+  {
+    file << std::setw(fieldWidth) << i;;
+  }
+  file << std::endl << std::string(fieldWidth*(discretization_->T().size()[0]+2)+1, '-') << std::endl;
+  // write T values
+  for (int j = discretization_->TJEnd()+1; j >= discretization_->TJBegin()-1; j--)
+  {
+    file << std::setw(fieldWidth) << j << "|";
+    for (int i = discretization_->TIBegin()-1; i <= discretization_->TIEnd()+1; i++)
+    {
+      file << std::setw(fieldWidth) << std::setprecision(fieldWidth-6) << discretization_->T().at(i,j);
+    }
+    file << std::endl;
+  }
+  file << std::endl;
+
   // write f
   // ---------
   // write header lines

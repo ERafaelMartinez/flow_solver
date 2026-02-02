@@ -12,6 +12,7 @@ private:
   std::array<int, 4> _uBoundaries = {1, 1, 1, 1};
   std::array<int, 4> _vBoundaries = {1, 1, 1, 1};
   std::array<int, 4> _pBoundaries = {1, 1, 1, 1};
+  std::array<int, 4> _TBoundaries = {1, 1, 1, 1};
   std::array<int, 4> _rhsBoundaries = {1, 1, 1, 1};
   std::array<int, 4> _fBoundaries = {1, 1, 1, 1};
   std::array<int, 4> _gBoundaries = {1, 1, 1, 1};
@@ -22,6 +23,7 @@ private:
   FieldVariable _u;
   FieldVariable _v;
   FieldVariable _p;
+  FieldVariable _T;
   FieldVariable _rhs;
   FieldVariable _g;
   FieldVariable _f;
@@ -84,6 +86,9 @@ public:
   FieldVariable &p() { return _p; }
   const FieldVariable &p() const { return _p; }
 
+  FieldVariable &T() { return _T; }
+  const FieldVariable &T() const { return _T; }
+
   FieldVariable &rhs() { return _rhs; }
   const FieldVariable &rhs() const { return _rhs; }
 
@@ -107,6 +112,11 @@ public:
   int pIEnd() const { return getInnerIndex(_p, _pBoundaries, I_END); }
   int pJBegin() const { return getInnerIndex(_p, _pBoundaries, J_BEGIN); }
   int pJEnd() const { return getInnerIndex(_p, _pBoundaries, J_END); }
+
+  int TIBegin() const { return getInnerIndex(_T, _TBoundaries, I_BEGIN); }
+  int TIEnd() const { return getInnerIndex(_T, _TBoundaries, I_END); }
+  int TJBegin() const { return getInnerIndex(_T, _TBoundaries, J_BEGIN); }
+  int TJEnd() const { return getInnerIndex(_T, _TBoundaries, J_END); }
 
   int rhsIBegin() const { return getInnerIndex(_rhs, _rhsBoundaries, I_BEGIN); }
   int rhsIEnd() const { return getInnerIndex(_rhs, _rhsBoundaries, I_END); }
