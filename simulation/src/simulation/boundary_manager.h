@@ -36,6 +36,9 @@ public:
    */
   void setBoundaryConditionsTemperature();
 
+  // Apply obstacle boundary conditions (NOSLIP)
+  void applyObstacleBoundaries();
+
   /**
    * @brief Apply boundary conditions to intermediate velocity fields F and G
    */
