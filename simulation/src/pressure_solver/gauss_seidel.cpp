@@ -10,9 +10,9 @@
 GaussSeidelPressureSolver::GaussSeidelPressureSolver(
     std::shared_ptr<Discretization> discretization,
     std::shared_ptr<Partitioning> partitioning, double convergence_tol,
-    int max_iterations)
+    int max_iterations, const Settings *settings)
     : PressureSolver(discretization, partitioning, convergence_tol,
-                     max_iterations) {}
+                     max_iterations, settings) {}
 
 // Calculate pressure for one iteration
 void GaussSeidelPressureSolver::calcPressureIter() {

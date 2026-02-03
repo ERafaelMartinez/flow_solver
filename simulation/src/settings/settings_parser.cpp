@@ -145,9 +145,18 @@ void SettingsParser::parseParameter(Settings &settings,
     settings.obstacleThicknessCells = std::atoi(value_to_parse.c_str());
   } else if (parameter_name == "obstacleLength") {
     settings.obstacleLength = std::atof(value_to_parse.c_str());
+  } else if (parameter_name == "neumannLeft") {
+    settings.neumannLeft = (std::atoi(value_to_parse.c_str()) != 0);
+  } else if (parameter_name == "neumannRight") {
+    settings.neumannRight = (std::atoi(value_to_parse.c_str()) != 0);
+  } else if (parameter_name == "neumannTop") {
+    settings.neumannTop = (std::atoi(value_to_parse.c_str()) != 0);
+  } else if (parameter_name == "neumannBottom") {
+    settings.neumannBottom = (std::atoi(value_to_parse.c_str()) != 0);
+  } else if (parameter_name == "outputAtEveryTimestep") {
+    settings.outputAtEveryTimestep = value_to_parse == "true";
   }
 }
-
 Settings SettingsParser::loadFromFile(std::string filename) {
   // open the file
   std::ifstream file(filename.c_str(), std::ios::in);
@@ -254,7 +263,9 @@ Settings SettingsParser::loadFromFile(std::string filename) {
     }
 
     // Check 4: Total obstacle width must be less than domain width
-    double obstacleWidth = settings.obstacleLength * settings.physicalSize[0];
+    // For vertical obstacles: thickness (in cells) determines horizontal extent
+    double cellWidth = settings.physicalSize[0] / settings.nCells[0];
+    double obstacleWidth = settings.obstacleThicknessCells * cellWidth;
     double totalObstacleWidth =
         settings.obstacleAttachment.size() * obstacleWidth;
     if (totalObstacleWidth >= settings.physicalSize[0]) {

@@ -37,9 +37,12 @@ void StaggeredGrid::initializeObstacles(const Settings *settings) {
   const double dy = _cellSize[1];
 
   // Calculate obstacle dimensions in cells
-  const int obstacleWidthCells =
-      static_cast<int>(settings->obstacleLength * _gridSize[0]);
-  const int obstacleThickness = settings->obstacleThicknessCells;
+  // For vertical obstacles: length = vertical extent, thickness = horizontal
+  // width
+  const int obstacleLengthCells = static_cast<int>(
+      settings->obstacleLength * _gridSize[1]); // Fraction of HEIGHT
+  const int obstacleThicknessCells =
+      settings->obstacleThicknessCells; // Horizontal width in cells
 
   for (int k = 0; k < nObstacles; ++k) {
     const int attachment = settings->obstacleAttachment[k]; // 0=bottom, 1=top
@@ -48,20 +51,21 @@ void StaggeredGrid::initializeObstacles(const Settings *settings) {
     // Convert physical x-position to cell index (centered)
     const int centerI = static_cast<int>(posX / dx) + pIBegin();
 
-    // Calculate obstacle bounds in i-direction (x)
-    const int iStart = centerI - obstacleWidthCells / 2;
-    const int iEnd = iStart + obstacleWidthCells - 1;
+    // Calculate obstacle bounds in i-direction (x) - this is the THICKNESS
+    const int iStart = centerI - obstacleThicknessCells / 2;
+    const int iEnd = iStart + obstacleThicknessCells - 1;
 
-    // Calculate obstacle bounds in j-direction (y) based on attachment
+    // Calculate obstacle bounds in j-direction (y) - this is the LENGTH
+    // (vertical extent)
     int jStart, jEnd;
     if (attachment == 1) { // Top wall
       // Obstacle extends downward from top
       jEnd = pJEnd();
-      jStart = jEnd - obstacleThickness + 1;
+      jStart = jEnd - obstacleLengthCells + 1;
     } else { // Bottom wall (attachment == 0)
       // Obstacle extends upward from bottom
       jStart = pJBegin();
-      jEnd = jStart + obstacleThickness - 1;
+      jEnd = jStart + obstacleLengthCells - 1;
     }
 
     // Mark all cells within obstacle bounds as OBSTACLE

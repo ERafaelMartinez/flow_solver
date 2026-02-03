@@ -14,7 +14,7 @@ public:
   RedBlackSORPressureSolver(std::shared_ptr<Discretization> discretization,
                             std::shared_ptr<Partitioning> partitioning,
                             double convergence_tol, int max_iterations,
-                            double omega);
+                            double omega, const Settings *settings);
 
   /**
    * @brief Calculate the pressure for one iteration using SOR.

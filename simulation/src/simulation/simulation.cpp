@@ -110,7 +110,7 @@ void Simulation::initPressureSolver_() {
 #endif
     pressure_solver_ = std::make_shared<GaussSeidelPressureSolver>(
         discretization_, partitioning_, settings_->epsilon,
-        settings_->maximumNumberOfIterations);
+        settings_->maximumNumberOfIterations, settings_);
   } else if (settings_->pressureSolver == "SOR") {
 #ifndef NDEBUG
     std::cout << "[" << partitioning_->ownRankNo() << "] Using SOR solver!"
@@ -118,7 +118,7 @@ void Simulation::initPressureSolver_() {
 #endif
     pressure_solver_ = std::make_shared<RedBlackSORPressureSolver>(
         discretization_, partitioning_, settings_->epsilon,
-        settings_->maximumNumberOfIterations, settings_->omega);
+        settings_->maximumNumberOfIterations, settings_->omega, settings_);
   } else {
     throw std::invalid_argument("Unknown pressure solver type");
   }
@@ -295,7 +295,7 @@ void Simulation::computeTemperature() {
     for (int j = discretization_->TJBegin(); j <= discretization_->TJEnd();
          ++j) {
       // Skip obstacle cells
-      // TODO: test if this can indeed be skipped and if it is complete 
+      // TODO: test if this can indeed be skipped and if it is complete
       if (!discretization_->isFluidCell(i, j))
         continue;
 
@@ -448,7 +448,10 @@ void Simulation::runTimestep() {
   // output simulation state if simulated time is next second or if it is the
   // first timestep
   if (std::floor(simulation_time_) !=
-      std::floor(simulation_time_ - time_step_)) {
+          std::floor(simulation_time_ - time_step_)) {
+    outputSimulationState(simulation_time_);
+  }
+  if (settings_->outputAtEveryTimestep) {
     outputSimulationState(simulation_time_);
   }
 }

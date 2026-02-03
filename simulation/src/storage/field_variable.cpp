@@ -76,7 +76,7 @@ void FieldVariable::setToZero() {
   }
 }
 
-double FieldVariable::maxMagnitude() {
+double FieldVariable::maxMagnitude() const {
   double max_val = 0.0;
   for (int i = 0; i < size()[0] * size()[1]; ++i) {
     double ith_val = data()[i];

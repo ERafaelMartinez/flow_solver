@@ -22,6 +22,7 @@ std::ostream &operator<<(std::ostream &os, const Settings &s)
        << "  pressureSolver: " << s.pressureSolver << std::endl
        << "    omega: " << s.omega << std::endl
        << "    epsilon: " << s.epsilon << std::endl
-       << "    maximumNumberOfIterations: " << s.maximumNumberOfIterations << std::endl;
+       << "    maximumNumberOfIterations: " << s.maximumNumberOfIterations << std::endl
+       << "    outputAtEveryTimestep: " << s.outputAtEveryTimestep << std::endl;
     return os;
 }

@@ -1,4 +1,5 @@
 #include "pressure_solver.h"
+#include "../settings/settings.h"
 #include <cmath>
 #include <iostream>
 #include <ostream>
@@ -25,6 +26,13 @@ void PressureSolver::solvePressureEquation() {
     setBoundaryConditions();
     calcRes();
     iteration++;
+
+#ifndef NDEBUG
+    if (iteration % 1000 == 0) {
+      std::cout << "\t\tIteration " << iteration << ": residual = " << res_
+                << std::endl;
+    }
+#endif
   }
 #ifndef NDEBUG
   if (solutionHasConverged()) {
@@ -55,6 +63,9 @@ void PressureSolver::calcRes() {
   for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd(); i++) {
     for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
          j++) {
+      if (!discretization_->isFluidCell(i, j)) {
+        continue;
+      }
       double laplacian =
           ((p.at(i + 1, j) - 2 * p.at(i, j) + p.at(i - 1, j)) * idx2 +
            (p.at(i, j + 1) - 2 * p.at(i, j) + p.at(i, j - 1)) * idy2);
@@ -133,11 +144,23 @@ void PressureSolver::setBoundaryConditionsLeft() {
 void PressureSolver::setBoundaryConditionsRight() {
   FieldVariable &pressure_field = discretization_->p();
 
-  // Right boundary: p(imax + 1,j) = p(imax,j)
+  // Right boundary
   for (int j = discretization_->pJBegin() - 1;
        j <= discretization_->pJEnd() + 1; j++) {
-    pressure_field.at(discretization_->pIEnd() + 1, j) =
-        pressure_field.at(discretization_->pIEnd(), j);
+
+    // Check settings for outflow condition (neumannRight for velocity ->
+    // Dirichlet for pressure)
+    if (settings_->neumannRight) {
+      // Dirichlet BC: p = 0 at boundary
+      // p(imax + 1, j) = -p(imax, j) implies p_boundary = 0
+      pressure_field.at(discretization_->pIEnd() + 1, j) =
+          -pressure_field.at(discretization_->pIEnd(), j);
+    } else {
+      // Neumann BC: dp/dx = 0
+      // p(imax + 1,j) = p(imax,j)
+      pressure_field.at(discretization_->pIEnd() + 1, j) =
+          pressure_field.at(discretization_->pIEnd(), j);
+    }
   }
 }
 

@@ -10,7 +10,7 @@ struct Settings {
   std::array<int, 2> nCells;          //< number of cells in x and y direction
   std::array<double, 2> physicalSize; //< physical size of the domain
 
-  double re = 1000;       //< reynolds number
+  double re = 100;       //< reynolds number
   double pr = 0.71;       //< prandtl number
   double endTime = 10.0;  //< end time of the simulation
   double tau = 0.5;       //< safety factor for time step width
@@ -46,16 +46,26 @@ struct Settings {
 
   // Obstacle configuration
   std::vector<int> obstacleAttachment; //< binary encoding for obstacle
-                                       //attachment (0=bottom, 1=top)
+                                       // attachment (0=bottom, 1=top)
   std::vector<double>
       obstaclePositionX; //< x-position for each obstacle (in physical units)
   int obstacleThicknessCells =
       2; //< thickness of obstacles in cells (applies to all)
   double obstacleLength = 0.375; //< length of obstacles as fraction of domain
-                                 //width (applies to all)
+                                 // width (applies to all)
+
+  // Boundary condition types for velocities (false=Dirichlet, true=Neumann)
+  // Note: Pressure always uses Neumann BC at domain boundaries
+  bool neumannLeft = false;   //< true for outflow: du/dx=0, dv/dx=0
+  bool neumannRight = false;  //< true for outflow: du/dx=0, dv/dx=0
+  bool neumannTop = false;    //< true for free slip: du/dy=0, v=0
+  bool neumannBottom = false; //< true for free slip: du/dy=0, v=0
 
   /// @brief writes a string representation into the output stream
   friend std::ostream &operator<<(std::ostream &os, const Settings &s);
+
+  // output verbosity
+  bool outputAtEveryTimestep = false;
 };
 
 class SettingsParser {

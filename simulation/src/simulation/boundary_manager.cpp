@@ -114,119 +114,163 @@ void BoundaryManager::setBoundaryConditionsFG() {
 
 void BoundaryManager::applyTopBoundaryU() {
   FieldVariable &u = discretization_->u();
-  const std::array<double, 2> &dirichletBcTop = settings_->dirichletBcTop;
 
   for (int i = discretization_->uIBegin() - 1;
        i <= discretization_->uIEnd() + 1; ++i) {
-    // No point directly at the top boundary for u, so we set the value
-    // in the ghost cell so that the interpolation to the end
-    // point in the grid yields the BC at the boundary.
 
-    // Top boundary: u(i,end + 1) = 2*u_tbc - u(i,end)
-    u.at(i, discretization_->uJEnd() + 1) =
-        (2 * dirichletBcTop[0] - u.at(i, discretization_->uJEnd()));
+    if (settings_->neumannTop) {
+      // Neumann BC: du/dy = 0 (free slip condition)
+      // Copy from interior: u(i, end+1) = u(i, end)
+      u.at(i, discretization_->uJEnd() + 1) = u.at(i, discretization_->uJEnd());
+    } else {
+      // Dirichlet BC: NOSLIP wall
+      // u(i,end + 1) = 2*u_tbc - u(i,end)
+      const std::array<double, 2> &dirichletBcTop = settings_->dirichletBcTop;
+      u.at(i, discretization_->uJEnd() + 1) =
+          (2 * dirichletBcTop[0] - u.at(i, discretization_->uJEnd()));
+    }
   }
 }
 
 void BoundaryManager::applyBottomBoundaryU() {
   FieldVariable &u = discretization_->u();
-  const std::array<double, 2> &dirichletBcBottom = settings_->dirichletBcBottom;
 
   for (int i = discretization_->uIBegin() - 1;
        i <= discretization_->uIEnd() + 1; ++i) {
-    // No point directly at the boundary for u, so we set the value
-    // in the ghost cell so that the interpolation to the first
-    // point in the grid yields the BC at the boundary.
 
-    // Bottom boundary: u(i,0) = 2*u_bbc - u(i, j_begin)
-    u.at(i, discretization_->uJBegin() - 1) =
-        (2 * dirichletBcBottom[0] - u.at(i, discretization_->uJBegin()));
+    if (settings_->neumannBottom) {
+      // Neumann BC: du/dy = 0 (free slip condition)
+      // Copy from interior: u(i, begin-1) = u(i, begin)
+      u.at(i, discretization_->uJBegin() - 1) =
+          u.at(i, discretization_->uJBegin());
+    } else {
+      // Dirichlet BC: NOSLIP wall
+      // u(i,begin - 1) = 2*u_bbc - u(i,begin)
+      const std::array<double, 2> &dirichletBcBottom =
+          settings_->dirichletBcBottom;
+      u.at(i, discretization_->uJBegin() - 1) =
+          (2 * dirichletBcBottom[0] - u.at(i, discretization_->uJBegin()));
+    }
   }
 }
 
 void BoundaryManager::applyTopBoundaryV() {
   FieldVariable &v = discretization_->v();
-  const std::array<double, 2> &dirichletBcTop = settings_->dirichletBcTop;
 
   for (int i = discretization_->vIBegin() - 1;
        i <= discretization_->vIEnd() + 1; ++i) {
-    // For v there is a point directly at the boundary, so we set
-    // it explicitly on the final valid point and propagate it to
-    // the ghost cell as well.
-    v.at(i, discretization_->vJEnd()) = dirichletBcTop[1];
+
+    if (settings_->neumannTop) {
+      // Neumann BC: set v at boundary with outflow condition
+      v.at(i, discretization_->vJEnd()) = v.at(i, discretization_->vJEnd() - 1);
+    } else {
+      // Dirichlet BC: NOSLIP wall
+      const std::array<double, 2> &dirichletBcTop = settings_->dirichletBcTop;
+      v.at(i, discretization_->vJEnd()) = dirichletBcTop[1];
+    }
   }
 }
 
 void BoundaryManager::applyBottomBoundaryV() {
   FieldVariable &v = discretization_->v();
-  const std::array<double, 2> &dirichletBcBottom = settings_->dirichletBcBottom;
 
   for (int i = discretization_->vIBegin() - 1;
        i <= discretization_->vIEnd() + 1; ++i) {
-    // For v, as v is defined at the top/bottom edges of the cells
-    // then we can directly set the value to the ghost cell.
-    v.at(i, discretization_->vJBegin() - 1) = dirichletBcBottom[1];
+
+    if (settings_->neumannBottom) {
+      // Neumann BC: set v at boundary with outflow condition
+      v.at(i, discretization_->vJBegin() - 1) =
+          v.at(i, discretization_->vJBegin());
+    } else {
+      // Dirichlet BC: NOSLIP wall
+      const std::array<double, 2> &dirichletBcBottom =
+          settings_->dirichletBcBottom;
+      v.at(i, discretization_->vJBegin() - 1) = dirichletBcBottom[1];
+    }
   }
 }
 
 void BoundaryManager::applyLeftBoundaryU() {
   FieldVariable &u = discretization_->u();
-  const std::array<double, 2> &dirichletBcLeft = settings_->dirichletBcLeft;
 
-  // We start and end in the indices of the ghost cells to
-  // prioritize the left-right boundary conditions over the corners
   for (int j = discretization_->uJBegin() - 1;
        j <= discretization_->uJEnd() + 1; ++j) {
-    // Left boundary:
-    // The u value of the ghost cell falls directly at the boundary so we set it
-    // directly
-    // u(0, j) = u_lbc
-    u.at(discretization_->uIBegin() - 1, j) = dirichletBcLeft[0];
+
+    if (settings_->neumannLeft) {
+      // Neumann BC: du/dx = 0 (outflow/symmetry condition)
+      // Copy velocity from interior: u(begin, j) = u(begin+1, j)
+      u.at(discretization_->uIBegin() - 1, j) =
+          u.at(discretization_->uIBegin(), j);
+    } else {
+      // Dirichlet BC: prescribed inflow velocity
+      // Left boundary: u(0, j) = u_lbc
+      const std::array<double, 2> &dirichletBcLeft = settings_->dirichletBcLeft;
+      u.at(discretization_->uIBegin() - 1, j) = dirichletBcLeft[0];
+    }
   }
 }
 
 void BoundaryManager::applyRightBoundaryU() {
   FieldVariable &u = discretization_->u();
-  const std::array<double, 2> &dirichletBcRight = settings_->dirichletBcRight;
 
   // We start and end in the indices of the ghost cells to
   // prioritize the left-right boundary conditions over the corners
   for (int j = discretization_->uJBegin() - 1;
        j <= discretization_->uJEnd() + 1; ++j) {
-    // Right boundary:
-    // Analogous to the left boundary for the u velocity,
-    // the end point of the domain is directly at the boundary
-    // so we set it directly and propagate to the ghost cell
-    // u(end, j) = u_rbc & u(end + 1, j) = u_rbc
-    u.at(discretization_->uIEnd(), j) = dirichletBcRight[0];
+
+    if (settings_->neumannRight) {
+      // Neumann BC: du/dx = 0 (outflow condition)
+      // Copy velocity from interior: u(end, j) = u(end-1, j)
+      u.at(discretization_->uIEnd(), j) = u.at(discretization_->uIEnd() - 1, j);
+    } else {
+      // Dirichlet BC: prescribed velocity at boundary
+      // u(end, j) = u_rbc & u(end + 1, j) = u_rbc
+      const std::array<double, 2> &dirichletBcRight =
+          settings_->dirichletBcRight;
+      u.at(discretization_->uIEnd(), j) = dirichletBcRight[0];
+    }
   }
 }
 
 void BoundaryManager::applyLeftBoundaryV() {
   FieldVariable &v = discretization_->v();
-  const std::array<double, 2> &dirichletBcLeft = settings_->dirichletBcLeft;
 
   for (int j = discretization_->vJBegin() - 1;
        j <= discretization_->vJEnd() + 1; ++j) {
-    // For v, the first domain point is not at the boundary, so we set the
-    // value at the ghost cell such that the average yields the desired
-    // condition inbetween: v(0, j) = 2*v_bbc - v(i_begin,j)
-    v.at(discretization_->vIBegin() - 1, j) =
-        (2 * dirichletBcLeft[1] - v.at(discretization_->vIBegin(), j));
+
+    if (settings_->neumannLeft) {
+      // Neumann BC: dv/dx = 0 (outflow/symmetry condition)
+      // Copy velocity from interior: v(begin-1, j) = v(begin, j)
+      v.at(discretization_->vIBegin() - 1, j) =
+          v.at(discretization_->vIBegin(), j);
+    } else {
+      // Dirichlet BC: prescribed inflow velocity
+      // Left boundary: v(-1, j) = 2 * v_lbc - v(0,j)
+      const std::array<double, 2> &dirichletBcLeft = settings_->dirichletBcLeft;
+      v.at(discretization_->vIBegin() - 1, j) =
+          2 * dirichletBcLeft[1] - v.at(discretization_->vIBegin(), j);
+    }
   }
 }
 
 void BoundaryManager::applyRightBoundaryV() {
   FieldVariable &v = discretization_->v();
-  const std::array<double, 2> &dirichletBcRight = settings_->dirichletBcRight;
 
   for (int j = discretization_->vJBegin() - 1;
        j <= discretization_->vJEnd() + 1; ++j) {
-    // For v, we set the ghost cell value such that the average
-    // with the last domain point yields the desired BC at the boundary
-    // v(end + 1, j) = 2*v_rbc - v(end,j)
-    v.at(discretization_->vIEnd() + 1, j) =
-        (2 * dirichletBcRight[1] - v.at(discretization_->vIEnd(), j));
+
+    if (settings_->neumannRight) {
+      // Neumann BC: dv/dx = 0 (outflow condition)
+      // Copy velocity from interior: v(end+1, j) = v(end, j)
+      v.at(discretization_->vIEnd() + 1, j) = v.at(discretization_->vIEnd(), j);
+    } else {
+      // Dirichlet BC: prescribed velocity at boundary
+      // v(end + 1, j) = 2 * v_BC - v(end, j)
+      const std::array<double, 2> &dirichletBcRight =
+          settings_->dirichletBcRight;
+      v.at(discretization_->vIEnd() + 1, j) =
+          2 * dirichletBcRight[1] - v.at(discretization_->vIEnd(), j);
+    }
   }
 }
 
@@ -375,7 +419,7 @@ void BoundaryManager::applyObstacleBoundaries() {
         u.at(i, j) = -u.at(
             i,
             j + 1); // NOSLIP for u, to annihilate the velocity at the boundary
-        v.at(i, j) = 0.0; // v at boundary, set to 0.
+        v.at(i, j) = 0.0;        // v at boundary, set to 0.
         F.at(i, j) = u.at(i, j); // Set F from u
         G.at(i, j) = v.at(i, j); // Set G from v
       }
@@ -428,8 +472,8 @@ void BoundaryManager::applyObstacleBoundaries() {
           discretization_->isFluidCell(i + 1, j)) {
         // Top-right corner of obstacle - fluid above at (i, j+1) and fluid
         // right at (i+1, j)
-        u.at(i, j) = 0.0; // u at boundary, set to 0.
-        v.at(i, j) = 0.0; // v at boundary, set to 0.
+        u.at(i, j) = 0.0;        // u at boundary, set to 0.
+        v.at(i, j) = 0.0;        // v at boundary, set to 0.
         F.at(i, j) = u.at(i, j); // Set F from u
         G.at(i, j) = v.at(i, j); // Set G from v
       }
@@ -441,8 +485,8 @@ void BoundaryManager::applyObstacleBoundaries() {
           discretization_->isFluidCell(i + 1, j)) {
         // Bottom-right corner of obstacle - fluid below at (i, j-1) and fluid
         // right at (i+1, j)
-        u.at(i, j) = 0.0;     // u at boundary, set to 0.
-        v.at(i, j - 1) = 0.0; // v at boundary, set to 0.
+        u.at(i, j) = 0.0;                // u at boundary, set to 0.
+        v.at(i, j - 1) = 0.0;            // v at boundary, set to 0.
         F.at(i, j) = u.at(i, j);         // Set F from u
         G.at(i, j - 1) = v.at(i, j - 1); // Set G from v
       }
@@ -454,8 +498,8 @@ void BoundaryManager::applyObstacleBoundaries() {
           discretization_->isFluidCell(i - 1, j)) {
         // Top-left corner of obstacle - fluid above at (i, j+1) and fluid left
         // at (i-1, j)
-        u.at(i - 1, j) = 0.0; // u at boundary, set to 0.
-        v.at(i, j) = 0.0;     // v at boundary, set to 0.
+        u.at(i - 1, j) = 0.0;            // u at boundary, set to 0.
+        v.at(i, j) = 0.0;                // v at boundary, set to 0.
         F.at(i - 1, j) = u.at(i - 1, j); // Set F from u
         G.at(i, j) = v.at(i, j);         // Set G from v
       }
@@ -467,8 +511,8 @@ void BoundaryManager::applyObstacleBoundaries() {
           discretization_->isFluidCell(i - 1, j)) {
         // Bottom-left corner of obstacle - fluid below at (i, j-1) and fluid
         // left at (i-1, j)
-        u.at(i - 1, j) = 0.0; // u at boundary, set to 0.
-        v.at(i, j - 1) = 0.0; // v at boundary, set to 0.
+        u.at(i - 1, j) = 0.0;            // u at boundary, set to 0.
+        v.at(i, j - 1) = 0.0;            // v at boundary, set to 0.
         F.at(i - 1, j) = u.at(i - 1, j); // Set F from u
         G.at(i, j - 1) = v.at(i, j - 1); // Set G from v
       }

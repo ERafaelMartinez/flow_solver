@@ -14,7 +14,8 @@ public:
   // Constructor
   GaussSeidelPressureSolver(std::shared_ptr<Discretization> discretization,
                             std::shared_ptr<Partitioning> partitioning,
-                            double convergence_tol, int max_iterations);
+                            double convergence_tol, int max_iterations,
+                            const Settings *settings);
 
   // Override methods from PressureSolver
   /**

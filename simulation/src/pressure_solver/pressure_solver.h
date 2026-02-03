@@ -6,6 +6,8 @@
 #include "../partitioning/partitioning.h"
 #include <memory>
 
+struct Settings;
+
 /* This class defines the interface for pressure solvers in the numerical
    simulation framework. It optionally receives as input a discretization scheme
    derived from SystemDiscretization and provides methods to set the
@@ -16,9 +18,11 @@ public:
   // Constructor
   PressureSolver(std::shared_ptr<Discretization> discretization,
                  std::shared_ptr<Partitioning> partitioning,
-                 double convergence_tol, int max_iterations)
+                 double convergence_tol, int max_iterations,
+                 const Settings *settings)
       : discretization_(discretization), partitioning_(partitioning),
-        convergence_tol_(convergence_tol), max_iterations_(max_iterations) {
+        convergence_tol_(convergence_tol), max_iterations_(max_iterations),
+        settings_(settings) {
     dataExchanger_ = std::make_shared<DataExchanger>(partitioning_);
   }
 
@@ -104,4 +108,5 @@ protected:
                // calculated/updated in calcPressureIter
   double convergence_tol_;
   int max_iterations_;
+  const Settings *settings_;
 };
