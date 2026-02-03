@@ -87,6 +87,15 @@ public:
    */
   void setBoundaryConditionsRight();
 
+  /**
+   * @brief Set obstacle boundary conditions for the pressure field.
+   *
+   * Applies Neumann boundary conditions at obstacle surfaces:
+   * - Plain wall: p(obstacle) = p(adjacent_fluid)
+   * - Corner: p(obstacle) = average of adjacent fluid cells
+   */
+  void setObstacleBoundaryConditions();
+
 protected:
   std::shared_ptr<Discretization> discretization_;
   std::shared_ptr<Partitioning> partitioning_;

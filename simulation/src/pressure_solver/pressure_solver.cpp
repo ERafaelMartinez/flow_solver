@@ -1,7 +1,7 @@
 #include "pressure_solver.h"
+#include <cmath>
 #include <iostream>
 #include <ostream>
-#include <cmath>
 
 /* This file implements the PressureSolver class, which is a specific
    implementation of the PressureSolver interface using the Gauss-Seidel
@@ -90,6 +90,9 @@ void PressureSolver::setBoundaryConditions() {
   if (partitioning_->ownPartitionContainsRightBoundary()) {
     setBoundaryConditionsRight();
   }
+
+  // Apply obstacle boundary conditions (always, if obstacles exist)
+  setObstacleBoundaryConditions();
 }
 
 // Apply bottom boundary conditions
@@ -119,7 +122,8 @@ void PressureSolver::setBoundaryConditionsLeft() {
   FieldVariable &pressure_field = discretization_->p();
 
   // Left boundary: p(0,j) = p(1,j)
-  for (int j = discretization_->pJBegin() - 1; j <= discretization_->pJEnd() + 1; j++) {
+  for (int j = discretization_->pJBegin() - 1;
+       j <= discretization_->pJEnd() + 1; j++) {
     pressure_field.at(discretization_->pIBegin() - 1, j) =
         pressure_field.at(discretization_->pIBegin(), j);
   }
@@ -130,8 +134,67 @@ void PressureSolver::setBoundaryConditionsRight() {
   FieldVariable &pressure_field = discretization_->p();
 
   // Right boundary: p(imax + 1,j) = p(imax,j)
-  for (int j = discretization_->pJBegin() - 1; j <= discretization_->pJEnd() + 1; j++) {
+  for (int j = discretization_->pJBegin() - 1;
+       j <= discretization_->pJEnd() + 1; j++) {
     pressure_field.at(discretization_->pIEnd() + 1, j) =
         pressure_field.at(discretization_->pIEnd(), j);
+  }
+}
+
+// Apply obstacle boundary conditions for pressure
+void PressureSolver::setObstacleBoundaryConditions() {
+  FieldVariable &p = discretization_->p();
+
+  // Loop through all cells in the domain
+  for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd(); ++i) {
+    for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
+         ++j) {
+
+      // Only process obstacle cells
+      if (!discretization_->isObstacleCell(i, j))
+        continue;
+
+      // Count fluid neighbors and store their positions
+      int fluidNeighborCount = 0;
+      double pressureSum = 0.0;
+
+      // Check all four neighbors
+      if (j + 1 <= discretization_->pJEnd() &&
+          discretization_->isFluidCell(i, j + 1)) {
+        fluidNeighborCount++;
+        pressureSum += p.at(i, j + 1);
+      }
+      if (j - 1 >= discretization_->pJBegin() &&
+          discretization_->isFluidCell(i, j - 1)) {
+        fluidNeighborCount++;
+        pressureSum += p.at(i, j - 1);
+      }
+      if (i + 1 <= discretization_->pIEnd() &&
+          discretization_->isFluidCell(i + 1, j)) {
+        fluidNeighborCount++;
+        pressureSum += p.at(i + 1, j);
+      }
+      if (i - 1 >= discretization_->pIBegin() &&
+          discretization_->isFluidCell(i - 1, j)) {
+        fluidNeighborCount++;
+        pressureSum += p.at(i - 1, j);
+      }
+
+      // Apply Neumann BC based on number of fluid neighbors
+      if (fluidNeighborCount == 1) {
+        // Plain wall: single adjacent fluid cell
+        p.at(i, j) =
+            pressureSum; // pressureSum contains the single neighbor value
+      } else if (fluidNeighborCount == 2) {
+        // Corner: average of two adjacent fluid cells
+        p.at(i, j) = pressureSum / 2.0;
+      } else if (fluidNeighborCount > 2) {
+        // More than 2 neighbors shouldn't happen for obstacles attached to
+        // walls but handle it by averaging all neighbors
+        p.at(i, j) = pressureSum / fluidNeighborCount;
+      }
+      // If fluidNeighborCount == 0, obstacle is completely surrounded - keep
+      // current p value
+    }
   }
 }

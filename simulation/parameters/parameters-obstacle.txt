@@ -1,0 +1,62 @@
+# Test parameters for obstacle flow simulation
+# Based on flow around obstacle example (Karman vortex street)
+
+# Domain size
+physicalSizeX = 4.0
+physicalSizeY = 1.0
+
+# Grid resolution
+nCellsX = 80
+nCellsY = 20
+
+# Physical parameters
+re = 100.0      # Reynolds number
+pr = 0.71       # Prandtl number
+beta = 0.0      # No thermal effects for now
+
+# Time parameters
+endTime = 10.0
+tau = 0.5
+maximumDt = 0.1
+
+# External forces (no gravity)
+gX = 0.0
+gY = 0.0
+
+# Discretization
+useDonorCell = true
+alpha = 0.9
+
+#  Boundary conditions
+# Left: inflow with parabolic profile (approximated with constant for now)
+dirichletLeftX = 1.0
+dirichletLeftY = 0.0
+
+# Right: outflow (zero gradient)
+dirichletRightX = 0.0  
+dirichletRightY = 0.0
+
+# Top/Bottom: NOSLIP walls
+dirichletTopX = 0.0
+dirichletTopY = 0.0
+dirichletBottomX = 0.0
+dirichletBottomY = 0.0
+
+# Temperature boundaries (not critical for this test)
+dirichletBottomT = 0.0
+dirichletTopT = 0.0
+dirichletLeftT = 0.0
+dirichletRightT = 0.0
+
+# Pressure solver
+pressureSolver = SOR
+omega = 1.7
+epsilon = 1e-5
+maximumNumberOfIterations = 10000
+
+# Obstacle configuration
+# Two obstacles: one attached to top, one to bottom
+obstacleAttachment = 1, 0, 1
+obstaclePositionX = 1.0, 2.0, 3.0
+obstacleThicknessCells = 2
+obstacleLength = 0.375

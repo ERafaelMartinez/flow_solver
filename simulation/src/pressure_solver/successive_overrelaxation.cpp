@@ -32,6 +32,10 @@ void SORPressureSolver::calcPressureIter() {
   for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd(); j++) {
     for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd();
          i++) {
+      // Skip obstacle cells - pressure should not be updated there
+      if (!discretization_->isFluidCell(i, j))
+        continue;
+
       const double p_GS =
           coeff * ((p.at(i - 1, j) + p.at(i + 1, j)) * idx2 +
                    (p.at(i, j - 1) + p.at(i, j + 1)) * idy2 - rhs.at(i, j));
