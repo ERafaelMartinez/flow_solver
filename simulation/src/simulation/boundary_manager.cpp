@@ -44,45 +44,70 @@ void BoundaryManager::setBoundaryConditionsVelocity() {
 }
 
 void BoundaryManager::setBoundaryConditionsTemperature() {
-  // Apply Dirichlet boundary conditions to the temperature field
+  // Apply boundary conditions to the temperature field
   FieldVariable &T = discretization_->T();
 
   if (partitioning_->ownPartitionContainsTopBoundary()) {
     for (int i = discretization_->TIBegin() - 1;
          i <= discretization_->TIEnd() + 1; ++i) {
-      // Top boundary: T(i,end + 1) = 2*T_tbc - T(i,end)
-      T.at(i, discretization_->TJEnd() + 1) =
-          (2 * settings_->temperatureBcTop - T.at(i, discretization_->TJEnd()));
+      if (settings_->temperatureNeumannTop) {
+        // Neumann: dT/dy = 0 => T(ghost) = T(inner)
+        T.at(i, discretization_->TJEnd() + 1) =
+            T.at(i, discretization_->TJEnd());
+      } else {
+        // Dirichlet: T(ghost) = 2*T_bc - T(inner)
+        T.at(i, discretization_->TJEnd() + 1) =
+            (2 * settings_->temperatureBcTop -
+             T.at(i, discretization_->TJEnd()));
+      }
     }
   }
 
   if (partitioning_->ownPartitionContainsBottomBoundary()) {
     for (int i = discretization_->TIBegin() - 1;
          i <= discretization_->TIEnd() + 1; ++i) {
-      // Bottom boundary: T(i,0) = 2*T_bbc - T(i,j_begin)
-      T.at(i, discretization_->TJBegin() - 1) =
-          (2 * settings_->temperatureBcBottom -
-           T.at(i, discretization_->TJBegin()));
+      if (settings_->temperatureNeumannBottom) {
+        // Neumann: dT/dy = 0
+        T.at(i, discretization_->TJBegin() - 1) =
+            T.at(i, discretization_->TJBegin());
+      } else {
+        // Dirichlet
+        T.at(i, discretization_->TJBegin() - 1) =
+            (2 * settings_->temperatureBcBottom -
+             T.at(i, discretization_->TJBegin()));
+      }
     }
   }
 
   if (partitioning_->ownPartitionContainsLeftBoundary()) {
     for (int j = discretization_->TJBegin() - 1;
          j <= discretization_->TJEnd() + 1; ++j) {
-      // Left boundary: T(0,j) = 2*T_lbc - T(i_begin,j)
-      T.at(discretization_->TIBegin() - 1, j) =
-          (2 * settings_->temperatureBcLeft -
-           T.at(discretization_->TIBegin(), j));
+      if (settings_->temperatureNeumannLeft) {
+        // Neumann: dT/dx = 0
+        T.at(discretization_->TIBegin() - 1, j) =
+            T.at(discretization_->TIBegin(), j);
+      } else {
+        // Dirichlet
+        T.at(discretization_->TIBegin() - 1, j) =
+            (2 * settings_->temperatureBcLeft -
+             T.at(discretization_->TIBegin(), j));
+      }
     }
   }
 
   if (partitioning_->ownPartitionContainsRightBoundary()) {
     for (int j = discretization_->TJBegin() - 1;
          j <= discretization_->TJEnd() + 1; ++j) {
-      // Right boundary: T(end + 1,j) = 2*T_rbc - T(end,j)
-      T.at(discretization_->TIEnd() + 1, j) =
-          (2 * settings_->temperatureBcRight -
-           T.at(discretization_->TIEnd(), j));
+      if (settings_->temperatureNeumannRight) {
+        // Neumann: dT/dx = 0
+        T.at(discretization_->TIEnd() + 1, j) =
+            T.at(discretization_->TIEnd(), j);
+      } else {
+        // Dirichlet
+        T.at(discretization_->TIEnd() + 1, j) =
+            (2 * settings_->temperatureBcRight -
+             T.at(discretization_->TIEnd(), j));
+      }
     }
   }
 }
@@ -118,7 +143,7 @@ void BoundaryManager::applyTopBoundaryU() {
   for (int i = discretization_->uIBegin() - 1;
        i <= discretization_->uIEnd() + 1; ++i) {
 
-    if (settings_->neumannTop) {
+    if (settings_->velocityNeumannTop) {
       // Neumann BC: du/dy = 0 (free slip condition)
       // Copy from interior: u(i, end+1) = u(i, end)
       u.at(i, discretization_->uJEnd() + 1) = u.at(i, discretization_->uJEnd());
@@ -138,7 +163,7 @@ void BoundaryManager::applyBottomBoundaryU() {
   for (int i = discretization_->uIBegin() - 1;
        i <= discretization_->uIEnd() + 1; ++i) {
 
-    if (settings_->neumannBottom) {
+    if (settings_->velocityNeumannBottom) {
       // Neumann BC: du/dy = 0 (free slip condition)
       // Copy from interior: u(i, begin-1) = u(i, begin)
       u.at(i, discretization_->uJBegin() - 1) =
@@ -160,7 +185,7 @@ void BoundaryManager::applyTopBoundaryV() {
   for (int i = discretization_->vIBegin() - 1;
        i <= discretization_->vIEnd() + 1; ++i) {
 
-    if (settings_->neumannTop) {
+    if (settings_->velocityNeumannTop) {
       // Neumann BC: set v at boundary with outflow condition
       v.at(i, discretization_->vJEnd()) = v.at(i, discretization_->vJEnd() - 1);
     } else {
@@ -177,7 +202,7 @@ void BoundaryManager::applyBottomBoundaryV() {
   for (int i = discretization_->vIBegin() - 1;
        i <= discretization_->vIEnd() + 1; ++i) {
 
-    if (settings_->neumannBottom) {
+    if (settings_->velocityNeumannBottom) {
       // Neumann BC: set v at boundary with outflow condition
       v.at(i, discretization_->vJBegin() - 1) =
           v.at(i, discretization_->vJBegin());
@@ -196,7 +221,7 @@ void BoundaryManager::applyLeftBoundaryU() {
   for (int j = discretization_->uJBegin() - 1;
        j <= discretization_->uJEnd() + 1; ++j) {
 
-    if (settings_->neumannLeft) {
+    if (settings_->velocityNeumannLeft) {
       // Neumann BC: du/dx = 0 (outflow/symmetry condition)
       // Copy velocity from interior: u(begin, j) = u(begin+1, j)
       u.at(discretization_->uIBegin() - 1, j) =
@@ -218,7 +243,7 @@ void BoundaryManager::applyRightBoundaryU() {
   for (int j = discretization_->uJBegin() - 1;
        j <= discretization_->uJEnd() + 1; ++j) {
 
-    if (settings_->neumannRight) {
+    if (settings_->velocityNeumannRight) {
       // Neumann BC: du/dx = 0 (outflow condition)
       // Copy velocity from interior: u(end, j) = u(end-1, j)
       u.at(discretization_->uIEnd(), j) = u.at(discretization_->uIEnd() - 1, j);
@@ -238,7 +263,7 @@ void BoundaryManager::applyLeftBoundaryV() {
   for (int j = discretization_->vJBegin() - 1;
        j <= discretization_->vJEnd() + 1; ++j) {
 
-    if (settings_->neumannLeft) {
+    if (settings_->velocityNeumannLeft) {
       // Neumann BC: dv/dx = 0 (outflow/symmetry condition)
       // Copy velocity from interior: v(begin-1, j) = v(begin, j)
       v.at(discretization_->vIBegin() - 1, j) =
@@ -259,7 +284,7 @@ void BoundaryManager::applyRightBoundaryV() {
   for (int j = discretization_->vJBegin() - 1;
        j <= discretization_->vJEnd() + 1; ++j) {
 
-    if (settings_->neumannRight) {
+    if (settings_->velocityNeumannRight) {
       // Neumann BC: dv/dx = 0 (outflow condition)
       // Copy velocity from interior: v(end+1, j) = v(end, j)
       v.at(discretization_->vIEnd() + 1, j) = v.at(discretization_->vIEnd(), j);
@@ -410,28 +435,39 @@ void BoundaryManager::applyObstacleBoundaries() {
       if (!discretization_->isObstacleCell(i, j))
         continue;
 
+      // Zero out velocities on faces shared with other obstacle cells
+      // (Internal)
+      if (i < discretization_->uIEnd() &&
+          discretization_->isObstacleCell(i + 1, j)) {
+        u.at(i, j) = 0.0;
+      }
+      if (j < discretization_->vJEnd() &&
+          discretization_->isObstacleCell(i, j + 1)) {
+        v.at(i, j) = 0.0;
+      }
+
       // For each obstacle cell, check which neighbors are fluid and apply BCs
 
       // Check top neighbor (fluid above)
       if (j + 1 <= discretization_->pJEnd() &&
           discretization_->isFluidCell(i, j + 1)) {
         // Top surface of obstacle - fluid above at (i, j+1)
-        u.at(i, j) = -u.at(
-            i,
-            j + 1); // NOSLIP for u, to annihilate the velocity at the boundary
-        v.at(i, j) = 0.0;        // v at boundary, set to 0.
-        F.at(i, j) = u.at(i, j); // Set F from u
-        G.at(i, j) = v.at(i, j); // Set G from v
+        u.at(i, j) = -u.at(i,
+                           j + 1); // NOSLIP for u, to annihilate the velocity
+                                   // at the boundary
+        v.at(i, j) = 0.0;          // v at boundary, set to 0.
+        F.at(i, j) = u.at(i, j);   // Set F from u
+        G.at(i, j) = v.at(i, j);   // Set G from v
       }
 
       // Check bottom neighbor (fluid below)
       if (j - 1 >= discretization_->pJBegin() &&
           discretization_->isFluidCell(i, j - 1)) {
         // Bottom surface of obstacle - fluid below at (i, j-1)
-        u.at(i, j) = -u.at(
-            i,
-            j - 1); // NOSLIP for u, to annihilate the velocity at the boundary
-        v.at(i, j - 1) = 0.0; // v at boundary (below), set to 0
+        u.at(i, j) = -u.at(i,
+                           j - 1); // NOSLIP for u, to annihilate the velocity
+                                   // at the boundary
+        v.at(i, j - 1) = 0.0;      // v at boundary (below), set to 0
         // Pressure BC handled in pressure solver
         F.at(i, j) = u.at(i, j);         // Set F from u
         G.at(i, j - 1) = v.at(i, j - 1); // Set G from v
@@ -496,8 +532,8 @@ void BoundaryManager::applyObstacleBoundaries() {
           discretization_->isFluidCell(i, j + 1) &&
           i - 1 >= discretization_->pIBegin() &&
           discretization_->isFluidCell(i - 1, j)) {
-        // Top-left corner of obstacle - fluid above at (i, j+1) and fluid left
-        // at (i-1, j)
+        // Top-left corner of obstacle - fluid above at (i, j+1) and fluid
+        // left at (i-1, j)
         u.at(i - 1, j) = 0.0;            // u at boundary, set to 0.
         v.at(i, j) = 0.0;                // v at boundary, set to 0.
         F.at(i - 1, j) = u.at(i - 1, j); // Set F from u

@@ -150,7 +150,7 @@ void PressureSolver::setBoundaryConditionsRight() {
 
     // Check settings for outflow condition (neumannRight for velocity ->
     // Dirichlet for pressure)
-    if (settings_->neumannRight) {
+    if (settings_->velocityNeumannRight) {
       // Dirichlet BC: p = 0 at boundary
       // p(imax + 1, j) = -p(imax, j) implies p_boundary = 0
       pressure_field.at(discretization_->pIEnd() + 1, j) =

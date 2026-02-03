@@ -79,6 +79,33 @@ void Simulation::initDiscretization_(std::array<int, 2> nCells,
 
   // Initialize obstacles from settings
   discretization_->initializeObstacles(settings_);
+  discretization_->initializeHeatSources(settings_);
+
+  // Set initial fluid temperature
+  if (std::abs(settings_->initialTemperature) > 1e-9) {
+    FieldVariable &T = discretization_->T();
+    for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd();
+         ++i) {
+      for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
+           ++j) {
+        T.at(i, j) = settings_->initialTemperature;
+      }
+    }
+  }
+
+  // Set obstacle temperature for visualisation (static initialization)
+  if (std::abs(settings_->obstacleTemperature) > 1e-9) {
+    FieldVariable &T = discretization_->T();
+    for (int i = discretization_->pIBegin(); i <= discretization_->pIEnd();
+         ++i) {
+      for (int j = discretization_->pJBegin(); j <= discretization_->pJEnd();
+           ++j) {
+        if (discretization_->isObstacleCell(i, j)) {
+          T.at(i, j) = settings_->obstacleTemperature;
+        }
+      }
+    }
+  }
 
 #ifndef NDEBUG
   int obstacleCount = 0;
@@ -133,7 +160,7 @@ void Simulation::initOutputWriters_() {
                                                                 partitioning_));
 #endif
   writers_.push_back(std::make_unique<OutputWriterParaviewParallel>(
-      discretization_, partitioning_));
+      discretization_, partitioning_, settings_));
 #endif
 }
 
@@ -307,6 +334,19 @@ void Simulation::computeTemperature() {
                    dt * (1. / (re * pr) * (d2Tdx2 + d2Tdy2) - duTdx - dvTdy);
     }
   }
+
+  // Apply heat sources (Dirichlet condition)
+  const auto &heatSources = discretization_->heatSources();
+  for (const auto &hs : heatSources) {
+    for (int j = hs.jStart; j <= hs.jEnd; ++j) {
+      for (int i = discretization_->TIBegin(); i <= discretization_->TIEnd();
+           ++i) {
+        if (discretization_->isFluidCell(i, j)) {
+          T.at(i, j) = hs.temperature;
+        }
+      }
+    }
+  }
 }
 
 // Solve the pressure equation
@@ -448,7 +488,7 @@ void Simulation::runTimestep() {
   // output simulation state if simulated time is next second or if it is the
   // first timestep
   if (std::floor(simulation_time_) !=
-          std::floor(simulation_time_ - time_step_)) {
+      std::floor(simulation_time_ - time_step_)) {
     outputSimulationState(simulation_time_);
   }
   if (settings_->outputAtEveryTimestep) {

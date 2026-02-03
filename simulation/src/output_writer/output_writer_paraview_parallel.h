@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../discretization/discretization.h"
+#include "../settings/settings.h"
 #include "output_writer.h"
 
 #include <vtkSmartPointer.h>
@@ -18,7 +19,8 @@ class OutputWriterParaviewParallel : public OutputWriter {
 public:
   //! constructor
   OutputWriterParaviewParallel(std::shared_ptr<Discretization> discretization,
-                               std::shared_ptr<Partitioning> partitioning);
+                               std::shared_ptr<Partitioning> partitioning,
+                               const Settings *settings);
 
   //! write current velocities to file, filename is output_<count>.vti
   void writeFile(double currentTime);
@@ -51,4 +53,6 @@ private:
                           // from all ranks, on other ranks: nullptr
   FieldVariable TGlobal_; // on rank 0: field variable for T that gathers values
                           // from all ranks, on other ranks: nullptr
+
+  const Settings *settings_; //< settings object
 };

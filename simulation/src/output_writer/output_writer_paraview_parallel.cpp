@@ -1,22 +1,26 @@
 #include "../output_writer/output_writer_paraview_parallel.h"
 
-#include "../storage/field_variable.h"
 #include "../discretization/discretization.h"
+#include "../storage/field_variable.h"
 
-#include <vtkImageData.h>
-#include <vtkDoubleArray.h>
-#include <vtkPointData.h>
 #include <mpi.h>
+#include <vtkDoubleArray.h>
+#include <vtkImageData.h>
+#include <vtkPointData.h>
+
+#include <sys/stat.h> // for mkdir
 
 OutputWriterParaviewParallel::OutputWriterParaviewParallel(
     std::shared_ptr<Discretization> discretization,
-    std::shared_ptr<Partitioning> partitioning)
+    std::shared_ptr<Partitioning> partitioning, const Settings *settings)
     :
 
-      OutputWriter(discretization, partitioning),
+      OutputWriter(discretization, partitioning), settings_(settings),
 
       nCellsGlobal_(partitioning_->nCellsGlobal()),
-      nPointsGlobal_ {nCellsGlobal_[0]+1, nCellsGlobal_[1]+1},    // we have one point more than cells in every coordinate direction
+      nPointsGlobal_{nCellsGlobal_[0] + 1,
+                     nCellsGlobal_[1] + 1}, // we have one point more than cells
+                                            // in every coordinate direction
 
       // create field variables for resulting values, only for local data as
       // send buffer
@@ -91,11 +95,14 @@ void OutputWriterParaviewParallel::gatherData() {
   }
 
   // sum up values from all ranks, not set values are zero
-  MPI_Reduce(u_.data().data(), uGlobal_.data().data(), nPointsGlobalTotal, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
-  MPI_Reduce(v_.data().data(), vGlobal_.data().data(), nPointsGlobalTotal, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
-  MPI_Reduce(p_.data().data(), pGlobal_.data().data(), nPointsGlobalTotal, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
-  MPI_Reduce(T_.data().data(), TGlobal_.data().data(), nPointsGlobalTotal, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
-
+  MPI_Reduce(u_.data().data(), uGlobal_.data().data(), nPointsGlobalTotal,
+             MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+  MPI_Reduce(v_.data().data(), vGlobal_.data().data(), nPointsGlobalTotal,
+             MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+  MPI_Reduce(p_.data().data(), pGlobal_.data().data(), nPointsGlobalTotal,
+             MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+  MPI_Reduce(T_.data().data(), TGlobal_.data().data(), nPointsGlobalTotal,
+             MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
 }
 
 void OutputWriterParaviewParallel::writeFile(double currentTime) {
@@ -109,8 +116,16 @@ void OutputWriterParaviewParallel::writeFile(double currentTime) {
 
   // Assemble the filename
   std::stringstream fileName;
-  fileName << "out/output_" << std::setw(4) << setfill('0') << fileNo_ << "."
-           << vtkWriter_->GetDefaultFileExtension();
+
+  // use simulationName if set (defaults to "sim_out")
+  std::string folder = "out/" + settings_->simulationName;
+
+  // Create directory (works on POSIX)
+  mkdir("out", 0777);
+  mkdir(folder.c_str(), 0777);
+
+  fileName << folder << "/output_" << std::setw(4) << setfill('0') << fileNo_
+           << "." << vtkWriter_->GetDefaultFileExtension();
 
   // increment file no.
   fileNo_++;
@@ -172,24 +187,26 @@ void OutputWriterParaviewParallel::writeFile(double currentTime) {
   // the temperature is a scalar which means the number of components is 1
   arrayTemperature->SetNumberOfComponents(1);
 
-  // Set the number of temperature values and allocate memory for it. We already know the number, it has to be the same as there are nodes in the mesh.
+  // Set the number of temperature values and allocate memory for it. We already
+  // know the number, it has to be the same as there are nodes in the mesh.
   arrayTemperature->SetNumberOfTuples(dataSet->GetNumberOfPoints());
 
   arrayTemperature->SetName("temperature");
 
-  // loop over the nodes of the mesh and assign the interpolated T values in the vtk data structure
-  // we only consider the cells that are the actual computational domain, not the helper values in the "halo"
+  // loop over the nodes of the mesh and assign the interpolated T values in the
+  // vtk data structure we only consider the cells that are the actual
+  // computational domain, not the helper values in the "halo"
 
-  index = 0;   // index for the vtk data structure, will be incremented in the inner loop
-  for (int j = 0; j < nCellsGlobal_[1] + 1; j++)
-  {
-    for (int i = 0; i < nCellsGlobal_[0] + 1; i++, index++)
-    {
+  index = 0; // index for the vtk data structure, will be incremented in the
+             // inner loop
+  for (int j = 0; j < nCellsGlobal_[1] + 1; j++) {
+    for (int i = 0; i < nCellsGlobal_[0] + 1; i++, index++) {
       arrayTemperature->SetValue(index, TGlobal_.at(i, j));
     }
   }
 
-  // now, we should have added as many values as there are points in the vtk data structure
+  // now, we should have added as many values as there are points in the vtk
+  // data structure
   assert(index == dataSet->GetNumberOfPoints());
 
   // add the field variable to the data set

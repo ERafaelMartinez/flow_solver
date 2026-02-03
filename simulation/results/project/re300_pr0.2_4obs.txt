@@ -1,0 +1,90 @@
+# Test parameters for obstacle flow simulation
+# Based on flow around obstacle example (Karman vortex street)
+
+simulationName = sim_re300_pr0.2_4obs
+
+# Domain size
+physicalSizeX = 2.0
+physicalSizeY = 0.5
+
+# Grid resolution
+nCellsX = 80
+nCellsY = 20
+
+# Physical parameters for a viscous fluid with medium thermal diffusivity
+re = 300.0      # Reynolds number low to favor laminar flow
+pr = 0.2      # Prandtl to one to favor equally momentum and thermal diffusion
+beta = 0.0      # [1/°C] assumed thermal expansion coefficient to include buoyancy effects
+
+# Time parameters
+endTime = 0.1
+tau = 0.5
+maximumDt = 0.1
+
+# External forces (no gravity)
+gX = 0.0
+gY = 0.0
+
+# Discretization
+useDonorCell = true
+alpha = 0.9
+
+#  Boundary conditions
+# Left: inflow with parabolic profile (approximated with constant for now)
+dirichletLeftX = 1.0
+dirichletLeftY = 0.0
+
+# Right: outflow (Neumann BC will be applied, values below ignored)
+dirichletRightX = 0.0  
+dirichletRightY = 0.0
+
+# Top/Bottom: NOSLIP walls
+dirichletTopX = 0.0
+dirichletTopY = 0.0
+dirichletBottomX = 0.0
+dirichletBottomY = 0.0
+
+# Temperature boundaries 
+dirichletBottomT = 25.0
+dirichletTopT = 25.0
+dirichletLeftT = 0.0
+dirichletRightT = 0.0
+
+# Boundary condition types
+# For open channel flow: Dirichlet inflow + Neumann outflow
+velocityNeumannLeft = false      # Inflow: use Dirichlet (prescribed velocity)
+velocityNeumannRight = true     # Outflow: use Neumann (du/dx=0, dv/dx=0)
+velocityNeumannTop = false       # NOSLIP: use Dirichlet
+velocityNeumannBottom = false    # NOSLIP: use Dirichlet
+
+# Pressure solver
+pressureSolver = SOR
+omega = 1.7
+epsilon = 1e-5
+maximumNumberOfIterations = 10000
+
+# Obstacle configuration - NOTHING
+# For vertical obstacles: length = vertical extent, thickness = horizontal width
+obstacleAttachment = 1, 0, 1, 0
+obstaclePositionX = 0.4, 0.8, 1.2, 1.6
+obstacleThicknessCells = 2
+obstacleLength = 0.6  # length of the obstacle in relative units
+obstacleTemperature = 25.0   # Visualization temperature for obstacles (set manually to background avg)
+
+
+# Output verbosity
+outputAtEveryTimestep = true
+
+# Heat source configuration
+# For horizontal sources: length = horizontal extent, thickness = vertical width
+heatSourceHeight = 0.5
+heatSourceThickness = 2
+heatSourceTemperature = 50.0 # induce a temperature difference of 50 K
+
+initialTemperature = 0.2 # Initial fluid temperature as the prandtl number to pass the information indirectly
+
+# Temperature boundary conditions types (true=Neumann/Adiabatic, false=Dirichlet/Fixed)
+temperatureNeumannLeft = false   # Inflow: Fixed temperature (Dirichlet)
+temperatureNeumannRight = true   # Outflow: Zero gradient (Neumann)
+temperatureNeumannTop = true     # Adiabatic: Zero gradient (Neumann)
+temperatureNeumannBottom = true  # Adiabatic: Zero gradient (Neumann)

@@ -16,6 +16,9 @@ run: run-parallel
 run-serial: clean_out
 	cd $(BUILD_DIR)/src && mpiexec -n 1 ./numsim_parallel ../../parameters/parameters.txt
 
+run-serial-obstacle: clean_out
+	cd $(BUILD_DIR)/src && mpiexec -n 1 ./numsim_parallel ../../parameters/parameters-obstacle.txt
+
 run-serial-3: clean_out
 	cd $(BUILD_DIR)/src && mpiexec -n 1 ./numsim_parallel ../../parameters/parameters-3.txt
 
@@ -24,6 +27,9 @@ run-parallel: clean_out
 
 run-parallel-3: clean_out
 	cd $(BUILD_DIR)/src && mpiexec -n $(N_PROCS) ./numsim_parallel ../../parameters/parameters-3.txt
+
+run-parallel-obstacle: clean_out
+	cd $(BUILD_DIR)/src && mpiexec -n $(N_PROCS) ./numsim_parallel ../../parameters/parameters-obstacle.txt
 
 cmake_debug:
 	mkdir -p $(BUILD_DIR)

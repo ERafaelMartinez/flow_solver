@@ -135,6 +135,8 @@ void SettingsParser::parseParameter(Settings &settings,
     settings.epsilon = atof(value_to_parse.c_str());
   } else if (parameter_name == "maximumNumberOfIterations") {
     settings.maximumNumberOfIterations = atof(value_to_parse.c_str());
+  } else if (parameter_name == "simulationName") {
+    settings.simulationName = value_to_parse;
   }
   // Obstacle configuration
   else if (parameter_name == "obstacleAttachment") {
@@ -145,14 +147,32 @@ void SettingsParser::parseParameter(Settings &settings,
     settings.obstacleThicknessCells = std::atoi(value_to_parse.c_str());
   } else if (parameter_name == "obstacleLength") {
     settings.obstacleLength = std::atof(value_to_parse.c_str());
-  } else if (parameter_name == "neumannLeft") {
-    settings.neumannLeft = (std::atoi(value_to_parse.c_str()) != 0);
-  } else if (parameter_name == "neumannRight") {
-    settings.neumannRight = (std::atoi(value_to_parse.c_str()) != 0);
-  } else if (parameter_name == "neumannTop") {
-    settings.neumannTop = (std::atoi(value_to_parse.c_str()) != 0);
-  } else if (parameter_name == "neumannBottom") {
-    settings.neumannBottom = (std::atoi(value_to_parse.c_str()) != 0);
+  } else if (parameter_name == "heatSourceHeight") {
+    settings.heatSourceHeight = parseDoubleArray(value_to_parse);
+  } else if (parameter_name == "heatSourceThickness") {
+    settings.heatSourceThickness = parseIntArray(value_to_parse);
+  } else if (parameter_name == "heatSourceTemperature") {
+    settings.heatSourceTemperature = parseDoubleArray(value_to_parse);
+  } else if (parameter_name == "initialTemperature") {
+    settings.initialTemperature = std::atof(value_to_parse.c_str());
+  } else if (parameter_name == "obstacleTemperature") {
+    settings.obstacleTemperature = std::atof(value_to_parse.c_str());
+  } else if (parameter_name == "velocityNeumannLeft") {
+    settings.velocityNeumannLeft = value_to_parse == "true";
+  } else if (parameter_name == "velocityNeumannRight") {
+    settings.velocityNeumannRight = value_to_parse == "true";
+  } else if (parameter_name == "velocityNeumannTop") {
+    settings.velocityNeumannTop = value_to_parse == "true";
+  } else if (parameter_name == "velocityNeumannBottom") {
+    settings.velocityNeumannBottom = value_to_parse == "true";
+  } else if (parameter_name == "temperatureNeumannBottom") {
+    settings.temperatureNeumannBottom = value_to_parse == "true";
+  } else if (parameter_name == "temperatureNeumannTop") {
+    settings.temperatureNeumannTop = value_to_parse == "true";
+  } else if (parameter_name == "temperatureNeumannLeft") {
+    settings.temperatureNeumannLeft = value_to_parse == "true";
+  } else if (parameter_name == "temperatureNeumannRight") {
+    settings.temperatureNeumannRight = value_to_parse == "true";
   } else if (parameter_name == "outputAtEveryTimestep") {
     settings.outputAtEveryTimestep = value_to_parse == "true";
   }
@@ -278,8 +298,9 @@ Settings SettingsParser::loadFromFile(std::string filename) {
     // Check 5: Minimum separation between obstacles (2 cells)
     if (settings.obstaclePositionX.size() > 1) {
       double cellWidth = settings.physicalSize[0] / settings.nCells[0];
+      double obstacleWidth = settings.obstacleThicknessCells * cellWidth;
       double minSeparation = 2.0 * cellWidth; // At least 2 cells
-      double halfObstacleWidth = obstacleWidth / 2.0;
+      double requiredGap = obstacleWidth + minSeparation;
 
       // Create sorted copy of positions for checking adjacency
       std::vector<double> sortedPositions = settings.obstaclePositionX;
@@ -287,7 +308,6 @@ Settings SettingsParser::loadFromFile(std::string filename) {
 
       for (size_t i = 0; i < sortedPositions.size() - 1; ++i) {
         double gap = sortedPositions[i + 1] - sortedPositions[i];
-        double requiredGap = obstacleWidth + minSeparation;
 
         if (gap < requiredGap) {
           std::cerr << "Error: Obstacles at x=" << sortedPositions[i]
@@ -299,18 +319,39 @@ Settings SettingsParser::loadFromFile(std::string filename) {
         }
       }
     }
+  }
+
+  // Sanity checks for Heat Sources
+  if (!settings.heatSourceHeight.empty()) {
+    size_t n = settings.heatSourceHeight.size();
+    if (settings.heatSourceThickness.size() != n ||
+        settings.heatSourceTemperature.size() != n) {
+      std::cerr << "Error: heatSource arrays (Height, Thickness, Temperature) "
+                   "must have same length!"
+                << std::endl;
+      throw std::invalid_argument("Heat source array mismatch");
+    }
+    for (double h : settings.heatSourceHeight) {
+      if (h < 0.0 || h > 1.0) {
+        throw std::invalid_argument(
+            "Heat source height must be relative (0.0 to 1.0)");
+      }
+    }
+  }
 
 #ifndef NDEBUG
-    std::cout << "Obstacle configuration validated successfully:" << std::endl;
-    std::cout << "  Number of obstacles: " << settings.obstacleAttachment.size()
-              << std::endl;
-    for (size_t i = 0; i < settings.obstacleAttachment.size(); ++i) {
-      std::cout << "    Obstacle " << i << ": "
-                << (settings.obstacleAttachment[i] == 1 ? "top" : "bottom")
-                << " wall, x = " << settings.obstaclePositionX[i] << std::endl;
-    }
-#endif
+  std::cout << "Obstacle configuration validated successfully:" << std::endl;
+  std::cout << "  Number of obstacles: " << settings.obstacleAttachment.size()
+            << std::endl;
+  for (size_t i = 0; i < settings.obstacleAttachment.size(); ++i) {
+    std::cout << "    Obstacle " << i << ": "
+              << (settings.obstacleAttachment[i] == 1 ? "top" : "bottom")
+              << " wall, x = " << settings.obstaclePositionX[i] << std::endl;
   }
+#endif
+
+  std::cout << "Finished parsing!" << std::endl;
+  std::cout << settings << std::endl;
 
   return settings;
 }

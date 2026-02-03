@@ -12,6 +12,13 @@ public:
   // Cell type for marking fluid vs obstacle cells
   enum CellType { CELL_FLUID = 0, CELL_OBSTACLE = 1 };
 
+  // Heat source definition (indices)
+  struct HeatSourceData {
+    int jStart;
+    int jEnd;
+    double temperature;
+  };
+
 private:
   enum INDEX_TYPE { I_BEGIN, I_END, J_BEGIN, J_END };
 
@@ -37,6 +44,9 @@ private:
 
   // Cell type field: marks each cell as FLUID or OBSTACLE
   FieldVariable _cellType;
+
+  // Heat sources
+  std::vector<HeatSourceData> _heatSources;
 
   std::array<int, 2> getVarGridSize(std::array<int, 2> gridSize,
                                     std::array<int, 4> boundaries) const {
@@ -123,6 +133,11 @@ public:
 
   // Initialize obstacles from settings
   void initializeObstacles(const Settings *settings);
+  void initializeHeatSources(const Settings *settings);
+
+  const std::vector<HeatSourceData> &heatSources() const {
+    return _heatSources;
+  }
 
   int uIBegin() const { return getInnerIndex(_u, _uBoundaries, I_BEGIN); }
   int uIEnd() const { return getInnerIndex(_u, _uBoundaries, I_END); }

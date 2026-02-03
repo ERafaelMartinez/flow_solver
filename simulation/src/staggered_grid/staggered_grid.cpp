@@ -78,3 +78,49 @@ void StaggeredGrid::initializeObstacles(const Settings *settings) {
     }
   }
 }
+
+void StaggeredGrid::initializeHeatSources(const Settings *settings) {
+  if (settings == nullptr) {
+    return;
+  }
+  if (settings->heatSourceHeight.empty()) {
+    return;
+  }
+
+  const int nSources = settings->heatSourceHeight.size();
+  const double dy = _cellSize[1];
+  const double phyH = settings->physicalSize[1];
+
+  for (int k = 0; k < nSources; ++k) {
+    double relY = settings->heatSourceHeight[k];
+    double posY = relY * phyH;
+    int thick = settings->heatSourceThickness[k];
+    double temp = settings->heatSourceTemperature[k];
+
+    // Convert physical y-position to cell index (centered)
+    int centerJ = static_cast<int>(posY / dy) + pJBegin();
+
+    // Calculate bounds
+    int jStart = centerJ - thick / 2;
+    int jEnd = jStart + thick - 1;
+
+    // Clip to domain
+    if (jStart < pJBegin())
+      jStart = pJBegin();
+    if (jEnd > pJEnd())
+      jEnd = pJEnd();
+
+    if (jStart <= jEnd) {
+      HeatSourceData hs;
+      hs.jStart = jStart;
+      hs.jEnd = jEnd;
+      hs.temperature = temp;
+      _heatSources.push_back(hs);
+#ifndef NDEBUG
+      std::cout << "Initialized Heat Source " << k << ": Y=" << relY << " ("
+                << posY << "), Cells=" << thick << ", J=" << jStart << "-"
+                << jEnd << ", T=" << temp << std::endl;
+#endif
+    }
+  }
+}

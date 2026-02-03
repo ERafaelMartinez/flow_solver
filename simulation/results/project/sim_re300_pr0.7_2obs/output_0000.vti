@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<VTKFile type="ImageData" version="0.1" byte_order="LittleEndian" header_type="UInt32" compressor="vtkZLibDataCompressor">
+  <ImageData WholeExtent="0 80 0 20 0 0" Origin="0 0 0" Spacing="0.025 0.025 1" Direction="1 0 0 0 1 0 0 0 1">
+    <FieldData>
+      <DataArray type="Float64" Name="TIME" NumberOfTuples="1" format="binary" RangeMin="0" RangeMax="0">
+        AQAAAACAAAAIAAAACwAAAA==eJxjYIAAAAAIAAE=
+      </DataArray>
+    </FieldData>
+  <Piece Extent="0 80 0 20 0 0">
+    <PointData>
+      <DataArray type="Float64" Name="pressure" format="binary" RangeMin="0" RangeMax="0">
+        AQAAAACAAAAoNQAAJAAAAA==eJztwQENAAAAwqD3T20ON6AAAAAAAAAAAAAAAAAAvg01KAAB
+      </DataArray>
+      <DataArray type="Float64" Name="temperature" format="binary" RangeMin="0" RangeMax="25">
+        AQAAAACAAAAoNQAAwgAAAA==eJzt1rENg0AMRuFbI6KhTQtVKm6a7JExmINNGII5EDHXRJZS8dsSz82n6/DxiivF5v2dbcJrHY9ZntVu/VXXwc7R3xVtoUOpdOhLh1rp0JcOtdKhLx1qpUNfOtRKh750qJUOfelQKx36RnU4H/Poavsv7Rx9H1dLh75RHf7+j3aOvg/13nRo0mHs3nRo0mHs3nRo0qHWz/kO7s59+5u8i/9Jh5hBOsQM0iFmkA4xg3SIGaRDzCAdYgbpEDO4A9iDqb4=
+      </DataArray>
+      <DataArray type="Float64" Name="velocity" NumberOfComponents="3" format="binary" RangeMin="0" RangeMax="1">
+        AgAAAACAAAB4HwAAoAAAAD0AAAA=eJzt1TERA0AQA7FnFmqGHAiZkDi7kBBst+/9fT8PABjhy8CZtANgny8DZ9IOgH2+DJxJOwD2+TJwJu0A2OfLwJm0A2CfLwNn0g6Afb4MnEk7APb5MnAm7QDY58sj0g6AA2kHwD5fHpF2ABxIOwD2+fKItAMAWODLI9IOAGCBL49IOwCABb48Iu0AABb48oi0AwBY4Msj0g4AuPIDg3cdIHic7dUxEQAgEANBnGHtJSOBGXrqpNhVcN2txd/Z6QKeSQcA0MCXS0w6AIAGvlxi0gEANPBlAGhwAb+7Bj0=
+        <InformationKey name="L2_NORM_RANGE" location="vtkDataArray" length="2">
+          <Value index="0">
+            0
+          </Value>
+          <Value index="1">
+            1
+          </Value>
+        </InformationKey>
+      </DataArray>
+    </PointData>
+    <CellData>
+    </CellData>
+  </Piece>
+  </ImageData>
+</VTKFile>
