@@ -6,11 +6,11 @@ physicalSizeX = 4.0
 physicalSizeY = 1.0
 
 # Grid resolution
-nCellsX = 80
+nCellsX = 50
 nCellsY = 20
 
 # Physical parameters
-re = 100.0      # Reynolds number
+re = 500.0      # Reynolds number
 pr = 0.71       # Prandtl number
 beta = 0.0      # No thermal effects for now
 
@@ -32,7 +32,7 @@ alpha = 0.9
 dirichletLeftX = 1.0
 dirichletLeftY = 0.0
 
-# Right: outflow (zero gradient)
+# Right: outflow (Neumann BC will be applied, values below ignored)
 dirichletRightX = 0.0  
 dirichletRightY = 0.0
 
@@ -48,6 +48,13 @@ dirichletTopT = 0.0
 dirichletLeftT = 0.0
 dirichletRightT = 0.0
 
+# Boundary condition types (0=Dirichlet, 1=Neumann)
+# For open channel flow: Dirichlet inflow + Neumann outflow
+neumannLeft = 0      # Inflow: use Dirichlet (prescribed velocity)
+neumannRight = 1     # Outflow: use Neumann (du/dx=0, dv/dx=0)
+neumannTop = 0       # NOSLIP: use Dirichlet
+neumannBottom = 0    # NOSLIP: use Dirichlet
+
 # Pressure solver
 pressureSolver = SOR
 omega = 1.7
@@ -55,8 +62,11 @@ epsilon = 1e-5
 maximumNumberOfIterations = 10000
 
 # Obstacle configuration
-# Two obstacles: one attached to top, one to bottom
-obstacleAttachment = 1, 0, 1
-obstaclePositionX = 1.0, 2.0, 3.0
+# For vertical obstacles: length = vertical extent, thickness = horizontal width
+obstacleAttachment = 1, 0, 1, 0
+obstaclePositionX = 0.3, 1.0, 1.7, 2.4
 obstacleThicknessCells = 2
-obstacleLength = 0.375
+obstacleLength = 0.6
+
+# Output verbosity
+outputAtEveryTimestep = true
