@@ -70,6 +70,9 @@ void BoundaryManager::applyObstacleBoundaries() {
         G.at(i, j) = v.at(i, j);         // Set G from v
       }
 
+      // Treat corners separately
+      
+
       // Check if top and right neighbors are fluid cells
       if (j + 1 <= discretization_->pJEnd() &&
           discretization_->isFluidCell(i, j + 1) &&
